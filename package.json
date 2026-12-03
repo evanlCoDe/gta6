@@ -1,0 +1,48 @@
+{
+  "name": "grand-theft-gta-clone",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pixel-faithful Next.js clone of the Grand Theft GTA browser launch experience",
+  "author": "JCodesMore",
+  "license": "MIT",
+  "keywords": [
+    "nextjs",
+    "website-clone",
+    "grand-theft-gta",
+    "browser-game",
+    "cinematic"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run lint && npm run typecheck && npm run build"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.3.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.77.0",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "shadcn": "^4.23.1",
+    "tailwind-merge": "^3.7.1",
+    "tw-animate-css": "^1.4.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}
