@@ -34,7 +34,7 @@ export function Cover() {
             data-action="start"
             aria-describedby="affiliation-note"
           >
-            <span className="button-label">PLAY GTGTA</span>
+            <span className="button-label">CONTINUE</span>
             <kbd
               className="pc-key"
               data-key-hint="start"

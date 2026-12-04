@@ -606,7 +606,7 @@ function startTitle() {
   showScene('cover');
   titleSettled = false;
   titlePrompt.hidden = false;
-  announce('Grand Theft GTA. Press Play GTGTA to start with sound.');
+  announce('Grand Theft GTA. Select Continue to start with sound.');
   if (titleMovie.readyState) titleMovie.currentTime = 0;
   runTitle();
 }

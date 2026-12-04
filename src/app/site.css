@@ -232,6 +232,9 @@ scroll-fade-content{display:flow-root}
 .launch-play>button:hover{background:#322334;text-decoration:none}
 #affiliation-note{opacity:.8;min-width:0;text-align:right;font:500 calc(clamp(11px,.8cqw,14px) / var(--scale,1))/1.3 var(--sans-font);letter-spacing:normal;text-transform:none;color:#fff;-webkit-text-stroke:.12em #17111b}
 .launch-strip>span{position:absolute;left:max(48px,calc(env(safe-area-inset-left,0px) / var(--scale,1) + 8px));bottom:var(--footer-baseline);padding:0;text-box:trim-end cap alphabetic}
+#cover :is(.launch-strip>span,#affiliation-note){opacity:0}
+#cover .launch-play{left:50%;right:auto}
+#cover #affiliation-note{position:absolute}
 .launch-strip:not([hidden]){animation:launch-prompts-in .4s ease-out both}
 @keyframes launch-prompts-in{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.launch-strip:not([hidden]){animation:none}}
