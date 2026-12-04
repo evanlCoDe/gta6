@@ -1,5 +1,6 @@
 'use strict';
 
+const runtimeRoot = new URL('./', document.currentScript.src).href;
 const byId = id => document.getElementById(id);
 const game = byId('game');
 const tablet = game.hasAttribute('data-tablet');
@@ -77,7 +78,7 @@ const widthSuffix = {1280:'-720', 1920:'', 2560:'-1440', 3840:'-2160'};
 const maxPlayableWidth = {studio:3840, title:3840, opening:1920, rickroll:1920};
 const clipVersions = {studio:'?cut=centered', opening:'?cut=full-width'};
 function mediaPath(clip,width) {
-  return 'assets/' + clip + widthSuffix[width] + '.mp4' + (clipVersions[clip] || '');
+  return runtimeRoot + 'assets/' + clip + widthSuffix[width] + '.mp4' + (clipVersions[clip] || '');
 }
 function rendition(clip) {
   const box = frame.getBoundingClientRect();
@@ -300,7 +301,7 @@ function optionScreen(key) {
     ).join('') + '</div>' + minimap + '<p class="help">' + data.help[value] + '</p>';
 }
 function brightnessScreen() {
-  return '<img class="calibration" alt="Rockstar Games brightness calibration symbol" draggable="false" src="assets/calibration.svg">' +
+  return '<img class="calibration" alt="Rockstar Games brightness calibration symbol" draggable="false" src="' + runtimeRoot + 'assets/calibration.svg">' +
     '<section class="brightness-box"><h1 class="small-title">Brightness</h1><div class="range-panel">' +
     '<label for="brightness" class="range-caption">Brightness Level <output id="level">' + prefs.brightness + '</output></label>' +
     '<input id="brightness" type="range" min="0" max="30" value="' + prefs.brightness + '"></div>' +
@@ -882,7 +883,7 @@ async function connectVideoWorker() {
   navigator.serviceWorker.addEventListener('controllerchange',changed);
   const timeout = setTimeout(() => finish(null),2500);
   try {
-    navigator.serviceWorker.register('media-worker.js').then(changed,() => finish(null));
+    navigator.serviceWorker.register(runtimeRoot + 'media-worker.js').then(changed,() => finish(null));
     return await controlled;
   } finally {
     clearTimeout(timeout);
@@ -892,7 +893,7 @@ async function connectVideoWorker() {
 async function warmUpcomingVideos() {
   if (scene !== 'loading' || portraitDevice.matches) return;
   const clips = reducedMotion.matches ? ['studio','opening','rickroll'] : ['title','studio','opening','rickroll'];
-  const urls = clips.map(clip => new URL(rendition(clip),document.baseURI).href);
+  const urls = clips.map(rendition);
   const plan = urls.join(' ');
   if (plan === warmPlan) return;
   warmPlan = plan;
@@ -1114,7 +1115,7 @@ async function boot() {
   menuAudio.prepare();
   // The other artwork is already requested by the logo, video poster and responsive cover elements.
   const calibration = new Image();
-  calibration.src = 'assets/calibration.svg';
+  calibration.src = runtimeRoot + 'assets/calibration.svg';
   document.documentElement.classList.remove('loading-fonts');
   beginLoading();
   portraitDevice.addEventListener('change',syncOrientation);

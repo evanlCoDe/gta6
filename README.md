@@ -22,8 +22,8 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
-Append `?preview=tablet` to the local URL to see the iPad buttons in a desktop
-browser, or `?preview=phone` to see the phone notice.
+Open `/play/?preview=tablet` to see the iPad buttons in a desktop browser,
+or `/play/?preview=phone` to see the phone notice.
 
 Production:
 
@@ -51,7 +51,8 @@ npm run check      # lint + typecheck + production build
 
 ## The experience
 
-The clone reproduces the full source sequence:
+The console home lists GTA VI as the installed title. Select Play to start the
+browser experience:
 
 1. **Loading and cover** — select Start when it appears to open the cover. At 100%, the loading screen waits for Start.
 2. **Studio intro** — Play GTGTA plays the GTA load-in video.
@@ -60,7 +61,8 @@ The clone reproduces the full source sequence:
 5. **Resumed loading** — progress picks up where it left off and finishes faster. Select Continue when loading completes.
 6. **Rickroll** — the video plays after Continue.
 
-Phones show a message directing visitors to Windows, Mac, iPad, or Linux.
+Phones can browse the console home. Selecting Play on a phone shows a message
+directing visitors to Windows, Mac, iPad, or Linux.
 iPad users can play in landscape using tap buttons, with the opening video
 shown without the on-screen controller.
 
@@ -68,7 +70,8 @@ shown without the on-screen controller.
 
 | Source | Clone |
 | --- | --- |
-| `/` static document | `src/app/page.tsx` + `src/components/sites/gtgta/LaunchExperience.tsx` |
+| Console home | `src/app/page.tsx` + `src/components/sites/gtgta/ConsoleHome.tsx` |
+| Original launch document | `src/app/play/page.tsx` + `src/components/sites/gtgta/LaunchExperience.tsx` |
 | `launch.css`, `scenery.css`, `settings.css`, `settings-previews.css`, `controller.css` | `src/app/site.css` (concatenated in source order) |
 | `launch.js`, `settings.js`, `settings-data.js`, `settings-previews.js`, `controller.js`, `controller-input.js`, `keyboard-bindings.js`, `menu-audio.js`, `scenery.js`, `scroll-fade.js` | `public/*.js`, loaded in order by `GameRuntime.tsx` after hydration |
 | `assets/*` | `public/assets/*` |

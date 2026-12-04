@@ -1,10 +1,5 @@
-import { PhoneGate } from "@/components/sites/gtgta/PhoneGate";
+import { ConsoleHome } from "@/components/sites/gtgta/ConsoleHome";
 
 export default function Home() {
-  return (
-    <>
-      <PhoneGate />
-      <noscript>Enable JavaScript to start Grand Theft GTA.</noscript>
-    </>
-  );
+  return <ConsoleHome />;
 }

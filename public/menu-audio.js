@@ -1,6 +1,7 @@
 'use strict';
 
 const menuAudio = (() => {
+  const audioRoot = new URL('assets/ui/', document.currentScript.src).href;
   const cues = ['confirm', 'up', 'down', 'option', 'adjust', 'tab', 'back'];
   const buffers = new Map();
   const audioElements = new Map();
@@ -23,7 +24,7 @@ const menuAudio = (() => {
       for (const cue of cues) {
         const audio = new Audio();
         audio.preload = 'auto';
-        audio.src = 'assets/ui/' + cue + '.wav';
+        audio.src = audioRoot + cue + '.wav';
         audioElements.set(cue,audio);
         audio.load();
       }
@@ -33,7 +34,7 @@ const menuAudio = (() => {
     output.connect(context.destination);
     syncVolume();
     for (const cue of cues) {
-      const buffer = fetch('assets/ui/' + cue + '.wav')
+      const buffer = fetch(audioRoot + cue + '.wav')
         .then(response => response.ok ? response.arrayBuffer() : null)
         .then(bytes => bytes && context.decodeAudioData(bytes))
         .catch(() => null);
@@ -51,7 +52,7 @@ const menuAudio = (() => {
   function playElement(cue) {
     let audio = audioElements.get(cue);
     if (!audio) {
-      audio = new Audio('assets/ui/' + cue + '.wav');
+      audio = new Audio(audioRoot + cue + '.wav');
       audioElements.set(cue, audio);
     }
     audio.volume = advancedSettings.volume('ui');
