@@ -72,7 +72,7 @@ const standardWidths = [1280, 1920, 3840];
 const openingWidths = [1280, 1920, 2560, 3840];
 const widthSuffix = {1280:'-720', 1920:'', 2560:'-1440', 3840:'-2160'};
 const maxPlayableWidth = {studio:3840, title:3840, downloading:3840, opening:3840, rickroll:1920};
-const clipVersions = {studio:'?cut=centered', opening:'?cut=centered'};
+const clipVersions = {studio:'?cut=centered', opening:'?cut=extended-intro'};
 function mediaPath(clip,width) {
   return 'assets/' + clip + widthSuffix[width] + '.mp4' + (clipVersions[clip] || '');
 }
@@ -131,6 +131,54 @@ const downloadAssets = [
 ];
 const readyToStartPercent = 36;
 let loadingStartedAt = 0;
+let savedLoadingPercent = 0;
+let returningFromIntro = false;
+const revealBuffer = document.createElement('video');
+revealBuffer.preload = 'auto';
+revealBuffer.crossOrigin = 'anonymous';
+let revealRetryAt = 0;
+const skipDelay = 45;
+const skipHoldMs = 3000;
+film.insertAdjacentHTML('afterend', '<div id="cinematic-skip" aria-hidden="true"><span>Skip</span><kbd>Enter<svg viewBox="0 0 64 30"><path pathLength="100" d="M32 2 H57 Q62 2 62 7 V23 Q62 28 57 28 H7 Q2 28 2 23 V7 Q2 2 7 2 Z"/></svg></kbd></div>');
+const cinematicSkip = byId('cinematic-skip');
+const skipBorder = cinematicSkip.querySelector('path');
+let skipFrame;
+let skipStartedAt;
+function resetSkip() {
+  cancelAnimationFrame(skipFrame);
+  skipStartedAt = undefined;
+  cinematicSkip.classList.remove('holding');
+  skipBorder.style.strokeDashoffset = '100';
+}
+function syncSkip() {
+  const available = scene === 'prologue' && !returningFromIntro && film.currentTime >= skipDelay && !portraitDevice.matches;
+  if (available && !cinematicSkip.classList.contains('available')) announce('Hold Enter for three seconds to skip.');
+  cinematicSkip.classList.toggle('available', available);
+  if (!available) resetSkip();
+}
+function holdSkip(now) {
+  const progress = Math.min(1, (now - skipStartedAt) / skipHoldMs);
+  skipBorder.style.strokeDashoffset = String(100 * (1 - progress));
+  if (progress === 1) finishIntro();
+  else skipFrame = requestAnimationFrame(holdSkip);
+}
+function startIntro() {
+  savedLoadingPercent = Number(downloadHud.querySelector('[role="progressbar"]').getAttribute('aria-valuenow'));
+  clearTimeout(loadingTimer);
+  revealBuffer.src = rendition('rickroll');
+  playScene('prologue');
+}
+async function finishIntro() {
+  if (returningFromIntro) return;
+  returningFromIntro = true;
+  syncSkip();
+  if (!reducedMotion.matches) await film.animate([{opacity:1},{opacity:0}], 260).finished;
+  film.pause();
+  beginLoading(true);
+  if (!reducedMotion.matches) {
+    for (const element of [loadingScreen, downloadHud]) element.animate([{opacity:0},{opacity:1}], 300);
+  }
+}
 let loadingTimer;
 let tickLoading;
 let rotatedAt = 0;
@@ -582,7 +630,7 @@ function action(name) {
     if (scene === 'loading' && downloadReady) {
       if (!soundChosen) chooseSound(true);
       menuAudio.play('confirm');
-      startTitle();
+      startIntro();
       return;
     }
     if (scene === 'cover') {
@@ -724,13 +772,30 @@ menu.addEventListener('focusin', event => {
   if (steps[step] === 'terms') focusRow(Number(entry.dataset.row), keyboard);
   if (steps[step] === 'legal' && keyboard) focusRow(Number(entry.dataset.row), true);
 });
-document.addEventListener('keyup', event => releasePrompt(event.code));
+document.addEventListener('keyup', event => {
+  if (event.key === 'Enter') resetSkip();
+  releasePrompt(event.code);
+});
+window.addEventListener('blur', resetSkip);
+film.addEventListener('timeupdate', syncSkip);
 window.addEventListener('blur', () => { if (heldPrompt) releasePrompt(heldPrompt.input,true); });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && heldPrompt) releasePrompt(heldPrompt.input,true);
+  if (document.hidden) {
+    resetSkip();
+    if (heldPrompt) releasePrompt(heldPrompt.input,true);
+  }
 });
 document.addEventListener('keydown', event => {
   if (scene === 'boot' || portraitDevice.matches || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+  if (scene === 'prologue' && event.key === 'Enter' && cinematicSkip.classList.contains('available')) {
+    event.preventDefault();
+    if (!event.repeat && skipStartedAt === undefined) {
+      skipStartedAt = performance.now();
+      cinematicSkip.classList.add('holding');
+      skipFrame = requestAnimationFrame(holdSkip);
+    }
+    return;
+  }
   const key = event.key.toLowerCase();
   const focusedPrompt = event.target.closest('.game-actions .prompt,.inline-settings,.settings-tabs [data-action]');
   if (focusedPrompt && (key === 'enter' || key === ' ')) {
@@ -771,7 +836,7 @@ film.addEventListener('playing', () => {
 film.addEventListener('ended', () => {
   if (!film.ended) return;
   if (scene === 'studio') setup();
-  else if (scene === 'prologue') playScene('presents');
+  else if (scene === 'prologue') finishIntro();
 });
 film.addEventListener('error', () => {
   if (!scenes[scene] || !film.error) return;
@@ -803,7 +868,7 @@ async function connectVideoWorker() {
 }
 async function warmUpcomingVideos() {
   if (scene !== 'loading' || portraitDevice.matches) return;
-  const clips = reducedMotion.matches ? ['studio','opening','rickroll'] : ['title','studio','opening','downloading','rickroll'];
+  const clips = reducedMotion.matches ? ['opening','rickroll'] : ['downloading','opening','rickroll'];
   const urls = clips.map(clip => new URL(rendition(clip),document.baseURI).href);
   const plan = urls.join(' ');
   if (plan === warmPlan) return;
@@ -870,7 +935,7 @@ downloadArt.addEventListener('error', () => {
 });
 reducedMotion.addEventListener('change', playDownloadArt);
 reducedMotion.addEventListener('change', warmUpcomingVideos);
-function beginLoading() {
+function beginLoading(resuming = false) {
   clearTimeout(loadingTimer);
   const ticket = generation;
   loadingStartedAt = performance.now();
@@ -882,41 +947,49 @@ function beginLoading() {
   downloadReady = false;
   start.hidden = true;
   loader.removeAttribute('data-ready');
+  loader.toggleAttribute('data-resuming', resuming);
   loader.style.setProperty('--ready-at', readyToStartPercent + '%');
   showScene('loading');
-  if (downloadArt.currentTime) downloadArt.currentTime = 0;
+  if (!resuming && downloadArt.currentTime) downloadArt.currentTime = 0;
   playDownloadArt();
   warmUpcomingVideos();
   announce('Loading.');
 
   function tick() {
     if (ticket !== generation || scene !== 'loading' || portraitDevice.matches) return;
-    const elapsed = performance.now() - loadingStartedAt;
+    const elapsed = (resuming ? downloadPercentAt[savedLoadingPercent] : 0) + Math.max(0, performance.now() - loadingStartedAt - (resuming ? 350 : 0)) * (resuming ? 4 : 1);
     const next = downloadPercentAt.findIndex(time => time > elapsed);
-    const percent = next < 0 ? 100 : Math.max(0, next - 1);
+    const revealReady = !resuming || revealBuffer.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
+    const percent = next < 0 ? (revealReady ? 100 : Math.max(savedLoadingPercent, 99)) : Math.max(0, next - 1);
     progress.setAttribute('aria-valuenow', String(percent));
     progress.style.setProperty('--progress', percent / 100);
     readout.textContent = '(' + percent + '%)';
     const asset = downloadAssets[Math.min(downloadAssets.length - 1, Math.floor(percent / 100 * downloadAssets.length))];
     if (detail.textContent !== asset) detail.textContent = asset;
 
-    if (percent === 100) {
-      startTitle();
+    if (percent === 100 && revealReady) {
+      if (resuming) loadingTimer = setTimeout(() => playScene('presents'), 300);
+      else startIntro();
       return;
     }
-    if (!downloadReady && percent >= readyToStartPercent) {
+    if (resuming && revealBuffer.error && performance.now() >= revealRetryAt) {
+      revealRetryAt = performance.now() + 3000;
+      revealBuffer.load();
+    }
+    if (!resuming && !downloadReady && percent >= readyToStartPercent) {
       downloadReady = true;
       loader.setAttribute('data-ready', '');
       start.hidden = false;
       announce('Ready to start. Choose Start for the title screen.');
     }
     const nextPercentAt = downloadPercentAt[percent + 1];
-    loadingTimer = setTimeout(tick, Math.ceil(nextPercentAt - elapsed));
+    loadingTimer = setTimeout(tick, next < 0 ? 200 : Math.max(16, Math.ceil((nextPercentAt - elapsed) / (resuming ? 4 : 1))));
   }
   tickLoading = tick;
   tick();
 }
 function syncOrientation() {
+  syncSkip();
   if (portraitDevice.matches) {
     if (rotateScreen.open) return;
     rotatedAt = performance.now();

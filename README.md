@@ -50,23 +50,12 @@ npm run check      # lint + typecheck + production build
 
 The clone reproduces the full source sequence:
 
-1. **Loading screen** — key art, logo, simulated download progress, asset
-   readout, and the early **Start** prompt at 36%.
-2. **Cover** — GTA VI-style key-art collage, title motion video, and
-   **PLAY GTGTA**.
-3. **Studio intro** — the 15-second studio sting.
-4. **Initial setup** — navigation experience, UI text size, subtitles,
-   brightness calibration, and finish confirmation.
-5. **Advanced settings** — control scheme, controller diagram, gameplay,
-   display, UI, camera, and audio tabs; custom key bindings; previews.
-6. **Legal notices** — copyright, a five-second photosensitivity warning, and
-   terms/privacy acceptance.
-7. **Opening cinematic** — the 250-second opening cut, including the
-   "presents" music-video section and live visitor footer.
-8. **Wasted ending** — the end card with share/follow prompts.
+1. **Loading** — the simulated download opens the intro when Start is available.
+2. **Intro cinematic** — after 45 seconds, hold Enter for three seconds to skip.
+3. **Resumed loading** — progress picks up where it left off and finishes faster.
+4. **Rickroll** — the video starts automatically when it can play.
 
-Keyboard, gamepad, and on-screen touch controls are wired up. Portrait phones
-show the "Rotate to landscape" dialog.
+Portrait phones show a “Rotate to landscape” dialog.
 
 ## Project map
 
