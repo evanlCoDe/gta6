@@ -17,19 +17,55 @@ img,video,a{-webkit-user-drag:none}
 body{margin:0;overflow:hidden;-webkit-text-stroke:1px #000;paint-order:stroke fill}
 .loading-fonts :is(#game,#rotate-screen){visibility:hidden}
 .phone-message {
+  position: relative;
+  isolation: isolate;
   display: flex;
   height: 100vh;
   height: 100dvh;
   overflow: auto;
   padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right))
     max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
-  font-family: system-ui, sans-serif;
+  background: radial-gradient(ellipse at bottom, #30152f, #120919 55%);
   text-align: center;
   -webkit-text-stroke: 0;
 }
-.phone-message > div { max-width: 32rem; margin: auto; }
-.phone-message h1 { margin: 0; font-size: clamp(1.75rem, 6vw, 2.5rem); line-height: 1.15; }
-.phone-message p { margin: 0.75rem 0 0; color: #ddd4e2; line-height: 1.5; }
+.phone-message::before {
+  --art-fade: linear-gradient(to bottom, transparent 28%, #12091966 64%, #120919 100%);
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 30%;
+  background: var(--art-fade) no-repeat, url(../../public/assets/cover.webp) center top / cover no-repeat;
+}
+.phone-message > div {
+  max-width: 25rem;
+  margin: auto auto clamp(1.5rem, 10vh, 6rem);
+}
+.phone-message h1 {
+  font-size: clamp(1.75rem, 8.75vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.phone-message p {
+  margin: 0.875rem auto 0;
+  max-width: 19rem;
+  color: #e6d9e9;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+@media (orientation: landscape) {
+  .phone-message::before {
+    --art-fade: linear-gradient(to right, transparent 40%, #120919 96%);
+    inset: 0 25% 0 0;
+  }
+  .phone-message > div {
+    width: 43%;
+    margin: auto 0 auto auto;
+  }
+  .phone-message h1 { font-size: clamp(1.75rem, 4.5vw, 2.75rem); }
+}
 #font-error{position:fixed;inset:45% 1rem auto;text-align:center;color:#fff;font:16px/1.5 system-ui,sans-serif;-webkit-text-stroke:0}
 #font-error a{color:inherit}
 .loading-caption,#download-detail,.download-mark,.launch-strip>span,.launch-strip .button-label,.help,#rotate-title{-webkit-text-stroke:.12em #000}

@@ -51,7 +51,7 @@ export function PhoneGate() {
   return (
     <main className="phone-message" aria-labelledby="phone-message-title">
       <div>
-        <h1 id="phone-message-title">This site isn’t available on phones</h1>
+        <h1 id="phone-message-title">GTA 6 isn&apos;t available on phones.</h1>
         <p>Please open it on Windows, Mac, iPad, or Linux.</p>
       </div>
     </main>
