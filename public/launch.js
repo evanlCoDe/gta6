@@ -212,6 +212,34 @@ let soundChosen = false;
 let titleSettled = false;
 let interrupted = false;
 let generation = 0;
+let pageExiting = false;
+let deferredVideo;
+
+function canPlayVideo() {
+  return !pageExiting && !document.hidden && document.hasFocus();
+}
+function deferVideo(video) {
+  if (canPlayVideo()) return false;
+  deferredVideo = { video, scene, generation };
+  return true;
+}
+function pauseBackgroundVideos() {
+  for (const video of [downloadArt, titleMovie, film]) {
+    if (video.paused || video.ended) continue;
+    deferredVideo = { video, scene, generation };
+    video.pause();
+  }
+}
+function resumeForegroundVideo() {
+  if (!canPlayVideo() || !deferredVideo) return;
+  const pending = deferredVideo;
+  deferredVideo = undefined;
+  if (pending.scene !== scene || pending.generation !== generation) return;
+
+  if (pending.video === downloadArt) playDownloadArt();
+  else if (pending.video === titleMovie) runTitle();
+  else if (!film.ended && !(scene === 'prologue' && returningFromIntro)) attemptPlay(generation);
+}
 
 const padHints = { A: '×', B: '○', X: '□', Y: '△' };
 const padShapes = { '×':'cross', '○':'circle', '□':'square', '△':'triangle', '≡':'options', '▱':'touchpad' };
@@ -571,6 +599,7 @@ async function attemptPlay(ticket) {
     resumeFilmOnRotate = true;
     return;
   }
+  if (deferVideo(film)) return;
   try {
     await film.play();
     if (ticket !== generation) return;
@@ -613,6 +642,7 @@ function finishTitle(usePoster = false) {
 function runTitle() {
   if (scene !== 'cover' || titleSettled || portraitDevice.matches) return;
   if (reducedMotion.matches) { finishTitle(true); return; }
+  if (deferVideo(titleMovie)) return;
   const source = rendition('title');
   if (titleMovie.getAttribute('src') !== source) titleMovie.src = source;
   titleMovie.hidden = false;
@@ -804,13 +834,23 @@ document.addEventListener('keyup', event => {
   releasePrompt(event.code);
 });
 window.addEventListener('blur', () => {
+  pauseBackgroundVideos();
   resetSkip();
   if (heldPrompt) releasePrompt(heldPrompt.input,true);
 });
+window.addEventListener('focus', resumeForegroundVideo);
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) return;
+  if (!document.hidden) {
+    resumeForegroundVideo();
+    return;
+  }
+  pauseBackgroundVideos();
   resetSkip();
   if (heldPrompt) releasePrompt(heldPrompt.input,true);
+});
+window.addEventListener('pagehide', () => {
+  pageExiting = true;
+  pauseBackgroundVideos();
 });
 document.addEventListener('keydown', event => {
   if (scene === 'boot' || portraitDevice.matches || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
@@ -930,6 +970,7 @@ function playDownloadArt() {
     downloadArt.pause();
     return;
   }
+  if (deferVideo(downloadArt)) return;
   if (downloadArt.error) downloadArt.load();
   downloadArt.muted = soundChosen && !sound;
   const recover = error => {
@@ -937,7 +978,7 @@ function playDownloadArt() {
         downloadArt.hidden || portraitDevice.matches) return;
     if (error.name === 'NotAllowedError' && !downloadArt.muted) {
       downloadArt.muted = true;
-      downloadArt.play().catch(recover);
+      if (!deferVideo(downloadArt)) downloadArt.play().catch(recover);
     } else {
       downloadArt.hidden = true;
     }
