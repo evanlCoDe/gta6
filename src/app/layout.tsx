@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { AccountProvider } from "@/components/sites/gtgta/AccountProvider";
 import { FreeTrialTimer } from "@/components/sites/gtgta/FreeTrialTimer";
 import "./site.css";
 
@@ -92,8 +93,10 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <FreeTrialTimer />
-        {children}
+        <AccountProvider>
+          <FreeTrialTimer />
+          {children}
+        </AccountProvider>
       </body>
     </html>
   );

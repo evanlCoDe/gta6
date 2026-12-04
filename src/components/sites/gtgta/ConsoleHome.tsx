@@ -6,6 +6,8 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent } from "react";
 import { startFreeTrial } from "@/lib/free-trial";
+import { AccountDialog, AccountNotice, type AccountDialogView } from "./AccountDialog";
+import { useAccount } from "./AccountProvider";
 import styles from "./ConsoleHome.module.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -13,7 +15,6 @@ const playHref = basePath + "/play/";
 const gameTitle = "Grand Theft Auto VI";
 const installStatus = "Pre-Installed (Trial Version 5 Hour).";
 const description = "Experience the biggest, most immersive evolution of the Grand Theft Auto series.";
-const lastLaunchKey = "grand-theft-gta.console.last-launch";
 
 const editions = [
   { name: "Standard Edition", price: "$79.99" },
@@ -25,7 +26,6 @@ type Panel = { title: string; view: "search" | "settings" | "profile" | "product
   "options" | "controls" };
 
 const formatTime = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-const formatActivity = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 const directions: Readonly<Record<string, "left" | "right" | "up" | "down">> = {
   arrowleft: "left", a: "left", arrowright: "right", d: "right",
   arrowup: "up", w: "up", arrowdown: "down", s: "down",
@@ -34,24 +34,6 @@ const directions: Readonly<Record<string, "left" | "right" | "up" | "down">> = {
 function subscribeToClock(onChange: () => void) {
   const timer = window.setInterval(onChange, 1000);
   return () => window.clearInterval(timer);
-}
-
-function rememberLaunch() {
-  try {
-    localStorage.setItem(lastLaunchKey, String(Date.now()));
-  } catch {
-    // Private or restricted browsing can block storage.
-  }
-}
-
-function readLastLaunch() {
-  try {
-    const time = Number(localStorage.getItem(lastLaunchKey));
-    if (time > 0 && Number.isFinite(new Date(time).getTime())) return formatActivity.format(time);
-  } catch {
-    // The profile is still usable when storage is unavailable.
-  }
-  return null;
 }
 
 function focusControl(control: HTMLElement) {
@@ -81,6 +63,7 @@ function EditionPrices() {
 }
 
 export function ConsoleHome() {
+  const { mode, signOut, syncError, syncStatus, user } = useAccount();
   const shell = useRef<HTMLElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const gameTile = useRef<HTMLButtonElement>(null);
@@ -88,7 +71,8 @@ export function ConsoleHome() {
   const [tab, setTab] = useState<Tab>("games");
   const [panel, setPanel] = useState<Panel | null>(null);
   const [query, setQuery] = useState("");
-  const [lastLaunch, setLastLaunch] = useState<string | null>(null);
+  const [accountDialogView, setAccountDialogView] = useState<AccountDialogView | null>(null);
+  const [accountActionError, setAccountActionError] = useState("");
   const [fullscreen, setFullscreen] = useState(false);
   const [displayMessage, setDisplayMessage] = useState("");
   const [launchMessage, setLaunchMessage] = useState("");
@@ -159,7 +143,6 @@ export function ConsoleHome() {
 
   function openPanel(view: Panel["view"], title: string) {
     if (view === "search") setQuery("");
-    if (view === "profile") setLastLaunch(readLastLaunch());
     if (view === "settings") {
       setFullscreen(Boolean(document.fullscreenElement));
       setDisplayMessage("");
@@ -178,11 +161,20 @@ export function ConsoleHome() {
   function launchGame(event: ReactMouseEvent<HTMLAnchorElement>) {
     try {
       startFreeTrial();
-      rememberLaunch();
       setLaunchMessage("");
     } catch {
       event.preventDefault();
       setLaunchMessage("The trial timer could not be saved. Enable browser storage and try again.");
+    }
+  }
+
+  async function handleSignOut() {
+    setAccountActionError("");
+    try {
+      await signOut();
+      dialog.current?.close();
+    } catch (error) {
+      setAccountActionError(error instanceof Error ? error.message : "Could not sign out.");
     }
   }
 
@@ -198,6 +190,15 @@ export function ConsoleHome() {
 
   return (
     <main ref={shell} className={styles.console} aria-label="Console home">
+      <AccountNotice onOpen={setAccountDialogView} />
+      <AccountDialog
+        view={accountDialogView}
+        onClose={() => {
+          setAccountDialogView(null);
+          dialog.current?.close();
+        }}
+        onViewChange={setAccountDialogView}
+      />
       <header className={styles.header} data-console-row>
         <nav className={styles.tabs} aria-label="Console navigation">
           <button type="button" data-console-action aria-pressed={tab === "games"} onClick={() => setTab("games")}>
@@ -214,8 +215,19 @@ export function ConsoleHome() {
           <button type="button" className={styles.iconButton} data-console-action aria-label="Settings" onClick={() => openPanel("settings", "Settings")}>
             <Settings aria-hidden="true" />
           </button>
-          <button type="button" className={styles.avatar} data-console-action aria-label="Profile" onClick={() => openPanel("profile", "Guest profile")}>
-            <UserRound aria-hidden="true" />
+          <button
+            type="button"
+            className={user ? styles.accountButton : styles.avatar}
+            data-console-action
+            aria-label={user ? `${user.name} account` : "Profile"}
+            onClick={() => openPanel("profile", user?.name ?? "Guest profile")}
+          >
+            {user?.photoUrl ? (
+              <span className={styles.avatarPhoto} style={{ backgroundImage: `url("${user.photoUrl}")` }} aria-hidden="true" />
+            ) : (
+              <span className={styles.accountIcon}><UserRound aria-hidden="true" /></span>
+            )}
+            {user && <span className={styles.accountName}>{user.name}</span>}
           </button>
           <time className={styles.clock}>{time}</time>
         </div>
@@ -300,7 +312,35 @@ export function ConsoleHome() {
           </div>
         )}
         {panel?.view === "profile" && (
-          <p className={styles.panelStack}>{lastLaunch ? gameTitle + " was last opened " + lastLaunch + "." : "No launches yet."}</p>
+          <div className={styles.panelStack}>
+            {user ? (
+              <>
+                <div className={styles.accountCard}>
+                  <strong>{user.name}</strong>
+                  <span>{user.email}</span>
+                  {mode === "local-demo" && <small>Browser account</small>}
+                </div>
+                {mode === "firebase" && (
+                  <p role="status">
+                    {syncStatus === "saving" ? "Syncing progress…" : syncStatus === "saved" ? "Progress synced." : syncError}
+                  </p>
+                )}
+                {syncError && <p className={styles.launchMessage} role="alert">{syncError}</p>}
+                {accountActionError && <p className={styles.launchMessage} role="alert">{accountActionError}</p>}
+                <button type="button" className={styles.secondary} onClick={handleSignOut}>Sign Out</button>
+              </>
+            ) : (
+              <>
+                <p>Guest User</p>
+                {mode === "local-demo" && (
+                  <p className={styles.launchMessage}>Account data stays in this browser until cloud services are configured.</p>
+                )}
+                {syncError && <p className={styles.launchMessage} role="alert">{syncError}</p>}
+                <button type="button" className={styles.secondary} onClick={() => setAccountDialogView("sign-in")}>Sign In</button>
+                <button type="button" className={styles.secondary} onClick={() => setAccountDialogView("register")}>Create Account</button>
+              </>
+            )}
+          </div>
         )}
         {(panel?.view === "product" || panel?.view === "options") && (
           <div className={styles.panelStack}>

@@ -176,6 +176,7 @@ const controllerInput = (() => {
     method = next;
     try { localStorage.setItem(storageKey,next); } catch { /* Private browsing */ }
     applyMethod();
+    window.dispatchEvent(new Event('gtgta:save-update'));
   }
   function init(handleInput, handleStatus, handleRelease, handleScroll) {
     onInput = handleInput;

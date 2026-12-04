@@ -71,6 +71,38 @@ hours. Its remaining time persists across refreshes and counts down in the game,
 including in background tabs. It pauses and hides on the console home screen,
 then resumes when the game is opened again.
 
+## Accounts and cloud saves
+
+The independent fan-made account system uses Firebase Authentication and
+Cloud Firestore when configured. Without Firebase configuration, it runs in
+clearly marked local test mode: demo accounts and saves stay in the current
+browser, and email recovery is unavailable. The demo mode must not be used with
+real passwords. Demo passwords are stored as salted PBKDF2 hashes, not plaintext.
+
+To enable Firebase locally:
+
+1. Create a Firebase project and register a Web app.
+2. Enable **Email/Password** under Authentication → Sign-in methods, and add
+   the local and deployed site domains to Firebase Authentication's authorized
+   domains.
+3. Create a Firestore database and deploy [`firestore.rules`](firestore.rules).
+   The rules restrict each account to its own `users/{uid}` document.
+4. Copy [`.env.local.example`](.env.local.example) to `.env.local` and fill in
+   the Firebase Web app's API key, auth domain, project ID, and app ID.
+5. Restart the dev server. The account dialog should no longer show the local
+   test mode warning.
+
+The Firebase Web configuration is public client configuration; Firestore
+security rules and Firebase Authentication must be enabled as described above.
+Do not put service-account credentials in `NEXT_PUBLIC_*` variables. Real
+password-reset email requires a configured Firebase project and cannot be
+exercised in local test mode. Account saves synchronize progress,
+settings, achievements, playtime, and remaining trial time only between
+instances of this fan-made project; they do not transfer to the official GTA VI
+game. For a deployed static build, provide the same `NEXT_PUBLIC_FIREBASE_*`
+values to the build environment (for example, GitHub Actions repository
+variables); these values are compiled into the client bundle.
+
 ## Project map
 
 | Source | Clone |

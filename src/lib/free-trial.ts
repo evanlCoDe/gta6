@@ -11,7 +11,7 @@ function isTimestamp(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }
 
-function saveFreeTrialState(state: FreeTrialState) {
+export function writeFreeTrialState(state: FreeTrialState) {
   window.localStorage.setItem(FREE_TRIAL_EXPIRATION_KEY, JSON.stringify(state));
   window.dispatchEvent(new Event(FREE_TRIAL_CHANGED_EVENT));
 }
@@ -68,7 +68,7 @@ export function startFreeTrial() {
     status: "running",
     expiresAt: Date.now() + FREE_TRIAL_DURATION_MS,
   };
-  saveFreeTrialState(state);
+  writeFreeTrialState(state);
   return state;
 }
 
@@ -81,7 +81,7 @@ export function setFreeTrialRouteActive(isGameRoute: boolean, now = Date.now()) 
       status: "paused",
       remainingMs: Math.max(0, state.expiresAt - now),
     };
-    saveFreeTrialState(pausedState);
+    writeFreeTrialState(pausedState);
     return pausedState;
   }
 
@@ -90,7 +90,7 @@ export function setFreeTrialRouteActive(isGameRoute: boolean, now = Date.now()) 
       status: "running",
       expiresAt: now + state.remainingMs,
     };
-    saveFreeTrialState(runningState);
+    writeFreeTrialState(runningState);
     return runningState;
   }
 

@@ -1,0 +1,342 @@
+.notice {
+  position: fixed;
+  z-index: 8;
+  top: calc(clamp(3.1rem, 7.4vh, 5rem) + max(env(safe-area-inset-top), 0px) + 0.85rem);
+  right: max(clamp(0.85rem, 4vw, 3rem), env(safe-area-inset-right));
+  width: min(27rem, calc(100vw - 1.7rem));
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid #ffffff3b;
+  border-radius: 0.9rem;
+  background: #08090bdc;
+  color: #fff;
+  box-shadow: 0 1rem 3rem #0005;
+  font-family: var(--sans-font, system-ui, sans-serif);
+  -webkit-text-stroke: 0;
+  backdrop-filter: blur(14px);
+  animation: slide-in 430ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.noticeHeading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-right: 1.8rem;
+}
+
+.noticeHeading h2 {
+  margin: 0;
+  font-size: 1.04rem;
+  font-weight: 690;
+  letter-spacing: -0.015em;
+}
+
+.notice > p {
+  margin-top: 0.65rem;
+  color: #f0f1f3;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.localNotice {
+  color: #d3d5d9;
+  font-size: 0.68rem;
+  line-height: 1.4;
+}
+
+.localNotice {
+  margin-top: 0.5rem;
+  color: #f5d698;
+}
+
+.close {
+  position: absolute;
+  z-index: 1;
+  top: 0.55rem;
+  right: 0.58rem;
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: #e8e9ec;
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.close:hover {
+  border-color: #ffffff35;
+  background: #ffffff15;
+}
+
+.noticeActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.85rem;
+}
+
+.primaryButton,
+.secondaryButton,
+.guestButton {
+  display: inline-flex;
+  min-height: 2.45rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 680;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.primaryButton {
+  background: #f5f5f7;
+  color: #18191c;
+}
+
+.primaryButton:hover:enabled {
+  background: #fff;
+  transform: translateY(-1px);
+}
+
+.secondaryButton {
+  border-color: #ffffff4a;
+  background: #ffffff12;
+  color: #fff;
+}
+
+.secondaryButton:hover:enabled,
+.guestButton:hover:enabled {
+  border-color: #ffffff8a;
+  background: #ffffff21;
+  transform: translateY(-1px);
+}
+
+.guestButton {
+  padding-inline: 0.65rem;
+  background: transparent;
+  color: #e2e4e9;
+}
+
+.dialog {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  width: min(31rem, calc(100vw - 1.5rem));
+  max-width: none;
+  max-height: min(90dvh, 54rem);
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  transform: translate(-50%, -50%);
+  border: 1px solid #ffffff42;
+  border-radius: 1rem;
+  background: #111216f5;
+  color: #f8f8fa;
+  box-shadow: 0 1.5rem 5rem #000a;
+  font-family: var(--sans-font, system-ui, sans-serif);
+  -webkit-text-stroke: 0;
+}
+
+.dialog::backdrop {
+  background: #000a;
+  backdrop-filter: blur(7px);
+}
+
+.dialogContent {
+  position: relative;
+  padding: 1.6rem clamp(1.2rem, 5vw, 2rem) 1.5rem;
+}
+
+.dialogContent > .disclaimer {
+  margin-bottom: 0.4rem;
+  color: #c5c6cb;
+  font-size: 0.69rem;
+  letter-spacing: 0.025em;
+}
+
+.dialogContent h2 {
+  margin: 0 2.1rem 1rem 0;
+  font-size: 1.55rem;
+  font-weight: 680;
+  letter-spacing: -0.03em;
+}
+
+.helpText {
+  margin-bottom: 0.85rem;
+  color: #d7d9de;
+  font-size: 0.79rem;
+  line-height: 1.45;
+}
+
+.form {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.form label {
+  display: grid;
+  gap: 0.38rem;
+  color: #e9e9ed;
+  font-size: 0.8rem;
+  font-weight: 590;
+}
+
+.form input {
+  width: 100%;
+  min-height: 2.8rem;
+  padding: 0.68rem 0.78rem;
+  border: 1px solid #ffffff38;
+  border-radius: 0.55rem;
+  background: #ffffff0d;
+  color: #fff;
+  font: inherit;
+  font-size: 0.91rem;
+  -webkit-text-stroke: 0;
+}
+
+.form input:focus-visible {
+  outline: 2px solid #b1d6ff;
+  outline-offset: 2px;
+}
+
+.passwordField {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.passwordField input {
+  padding-right: 4.2rem;
+}
+
+.passwordField button {
+  position: absolute;
+  right: 0.5rem;
+  padding: 0.35rem 0.48rem;
+  border-radius: 0.35rem;
+  color: #d5e5ff;
+  cursor: pointer;
+  font-size: 0.73rem;
+  font-weight: 650;
+}
+
+.passwordField button:hover {
+  background: #ffffff14;
+}
+
+.passwordRequirements {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.22rem 0.7rem;
+  margin: -0.15rem 0 0;
+  padding-left: 1.1rem;
+  color: #b7bac2;
+  font-size: 0.7rem;
+}
+
+.passwordRequirements li[data-met] {
+  color: #a9e3ca;
+}
+
+.error,
+.success {
+  border-radius: 0.45rem;
+  padding: 0.55rem 0.7rem;
+  font-size: 0.77rem;
+  line-height: 1.4;
+}
+
+.error {
+  background: #7f272b52;
+  color: #ffd1d1;
+}
+
+.success {
+  background: #1c6b4c40;
+  color: #c4f3dd;
+}
+
+.form > .primaryButton {
+  width: 100%;
+  margin-top: 0.12rem;
+}
+
+.primaryButton:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
+
+.textButton,
+.switchPrompt button {
+  color: #c7dcff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.77rem;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.textButton {
+  display: block;
+  margin: 0.8rem auto 0;
+}
+
+.switchPrompt {
+  margin-top: 0.95rem;
+  color: #d4d5da;
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.dialog :focus-visible,
+.notice :focus-visible {
+  outline: 2px solid #a9d2ff;
+  outline-offset: 3px;
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(1.2rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 42rem) {
+  .notice {
+    right: max(0.55rem, env(safe-area-inset-right));
+    width: min(27rem, calc(100vw - 1.1rem));
+  }
+
+  .noticeActions {
+    align-items: stretch;
+  }
+
+  .noticeActions button {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice {
+    animation-duration: 1ms;
+  }
+
+  .primaryButton,
+  .secondaryButton,
+  .guestButton {
+    transition-duration: 1ms;
+  }
+}

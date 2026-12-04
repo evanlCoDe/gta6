@@ -47,6 +47,7 @@ const advancedSettings = (() => {
       prefs.subtitles = next ? (saved['subtitle-size'] ?? defaults.subtitles - 1) + 1 : 0;
     }
     applyPrefs();
+    window.dispatchEvent(new Event('gtgta:advanced-settings-changed'));
   }
   function volume(sceneName) {
     const master = (saved['master-volume'] ?? 10) / 10;

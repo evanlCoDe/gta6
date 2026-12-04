@@ -66,7 +66,7 @@ const legalCopy = [
 const termsCopy = [
   `<p>Last updated November 28, 2026</p>
    <p>This policy describes how Grand Theft GTA handles information when you use this site. Your browser stores your preferred input method and any custom key bindings on this device.</p>
-   <p>This project does not run a visitor counter or send your settings to a server. GitHub Pages hosts the site, and your browser may cache the media for playback.</p>`,
+   <p>This project does not run a visitor counter. When Firebase account sync is configured, game settings, trial progress, and gameplay saves are stored with the project's Firebase services. Local test accounts and guest saves remain in this browser. Email and password authentication is handled by Firebase.</p>`,
   `<p>Grand Theft GTA is an independent browser port. The Grand Theft Auto VI artwork, characters, logos and game footage shown here belong to Rockstar Games, Take-Two Interactive Software, Inc., or their respective licensors. All other trademarks and media belong to their respective owners.</p>
    <p>The browser version may contain bugs. By selecting Confirm, you certify that you lawfully own a copy of Grand Theft Auto VI and agree to these Terms of Use.</p>`,
   '<p>Confirm your selections to begin.</p>'
@@ -296,6 +296,16 @@ function showScene(name) {
   if (scene === 'loading' && name !== 'loading') downloadArt.pause();
   if (scene === 'cover' && name !== 'cover') titleMovie.pause();
   scene = name;
+  const progressBar = downloadHud.querySelector('[role="progressbar"]');
+  const savedProgress = Number(progressBar?.getAttribute('aria-valuenow')) || 0;
+  window.dispatchEvent(new CustomEvent('gtgta:game-progress', {
+    detail: {scene:name,loadingPercent:name === 'loading' ? savedProgress : 0}
+  }));
+  if (name === 'presents') {
+    window.dispatchEvent(new CustomEvent('gtgta:achievement-unlocked', {
+      detail: {id:'reached-rickroll'}
+    }));
+  }
   syncFullscreenControl();
   loadingScreen.hidden = downloadHud.hidden = name !== 'loading';
   cover.hidden = name !== 'cover';
@@ -451,11 +461,14 @@ function changeValue(direction) {
   renderMenu();
 }
 function storeSettings() {
+  const value = JSON.stringify({ ...prefs, advanced: advancedSettings.saved });
   try {
-    if (remember) localStorage.setItem(storageKey, JSON.stringify({ ...prefs, advanced: advancedSettings.saved }));
+    if (remember) localStorage.setItem(storageKey, value);
     else localStorage.removeItem(storageKey);
   } catch { /* The current session still uses the selected values. */ }
+  window.dispatchEvent(new CustomEvent('gtgta:settings-saved', {detail:{value}}));
 }
+window.addEventListener('gtgta:advanced-settings-changed', storeSettings);
 function startPrologue() {
   storeSettings();
   revealBuffer.src = rendition('rickroll');
@@ -1022,6 +1035,11 @@ function beginLoading(resuming = false) {
     const complete = percent === 100;
     progress.setAttribute('aria-valuenow', String(percent));
     progress.style.setProperty('--progress', percent / 100);
+    if (complete || (percent > 0 && percent % 25 === 0)) {
+      window.dispatchEvent(new CustomEvent('gtgta:game-progress', {
+        detail: {scene:'loading',loadingPercent:percent}
+      }));
+    }
     readout.textContent = complete ? 'Loading Complete' : 'Loading (' + percent + '%)';
     const asset = downloadAssets[Math.min(downloadAssets.length - 1, Math.floor(percent / 100 * downloadAssets.length))];
     if (detail.textContent !== asset) detail.textContent = asset;

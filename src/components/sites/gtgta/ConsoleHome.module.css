@@ -115,6 +115,79 @@
   color: #41233a;
 }
 
+.accountButton {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 2.6rem;
+  max-width: 12rem;
+  min-height: 2.6rem;
+  padding: 0.22rem 0.65rem 0.22rem 0.22rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #261e2bb3;
+  color: var(--ink);
+}
+
+.accountButton:hover {
+  background: #5c465c;
+}
+
+.accountIcon,
+.avatarPhoto {
+  display: grid;
+  flex: none;
+  width: 2.05rem;
+  height: 2.05rem;
+  overflow: hidden;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.accountIcon {
+  background: linear-gradient(135deg, #e5aeff, #ffa994);
+  color: #41233a;
+}
+
+.accountIcon svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.avatarPhoto {
+  background-position: center;
+  background-size: cover;
+}
+
+.accountName {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.76rem;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountCard {
+  display: grid;
+  gap: 0.25rem;
+  line-height: 1.4;
+}
+
+.accountCard strong {
+  font-size: 1.03rem;
+}
+
+.accountCard span,
+.accountCard small {
+  color: var(--secondary-ink);
+  overflow-wrap: anywhere;
+}
+
+.accountCard small {
+  font-size: 0.76rem;
+}
+
 .avatar:hover:enabled {
   background: #ffd9cf;
   color: #281a2a;
@@ -479,6 +552,11 @@
 
   .tools button {
     width: 2.25rem;
+  }
+
+  .tools .accountButton {
+    width: auto;
+    max-width: 9rem;
   }
 
   .stage {
