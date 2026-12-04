@@ -5,7 +5,6 @@ import { useEffect } from "react";
 // Classic scripts from the source app. They share one global lexical scope, so
 // the order below is significant: helpers are defined before launch.js boots.
 const RUNTIME_SCRIPTS = [
-  "/touch-controls.js",
   "/scenery.js",
   "/settings-data.js",
   "/settings-previews.js",
@@ -15,7 +14,7 @@ const RUNTIME_SCRIPTS = [
   "/scroll-fade.js",
   "/settings.js",
   "/menu-audio.js",
-  "/launch.js?v=restored-flow",
+  "/launch.js?v=tablet-buttons",
 ] as const;
 
 declare global {

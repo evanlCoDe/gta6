@@ -1,11 +1,10 @@
-import { GameRuntime } from "@/components/sites/gtgta/GameRuntime";
-import { LaunchExperience } from "@/components/sites/gtgta/LaunchExperience";
+import { PhoneGate } from "@/components/sites/gtgta/PhoneGate";
 
 export default function Home() {
   return (
     <>
-      <LaunchExperience />
-      <GameRuntime />
+      <PhoneGate />
+      <noscript>Enable JavaScript to start Grand Theft GTA.</noscript>
     </>
   );
 }

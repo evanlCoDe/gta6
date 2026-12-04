@@ -7,13 +7,12 @@ import {
   FullscreenTools,
   RotateScreen,
 } from "./Overlays";
-import { TouchPad } from "./TouchPad";
 
-export function LaunchExperience() {
+export function LaunchExperience({ tablet }: { tablet: boolean }) {
   return (
     <>
       <BrandDefs />
-      <main aria-label="Grand Theft GTA" id="game">
+      <main aria-label="Grand Theft GTA" id="game" data-tablet={tablet ? "" : undefined}>
         <LoadingScreen />
         <div id="frame">
           <video
@@ -34,7 +33,6 @@ export function LaunchExperience() {
             <div id="transport" role="status" hidden />
           </div>
         </div>
-        <TouchPad />
         <LoadingHud />
         <div
           className="sr-only"
@@ -47,7 +45,6 @@ export function LaunchExperience() {
       <BindingDialog />
       <RotateScreen />
       <FontError />
-      <noscript>Enable JavaScript to start Grand Theft GTA.</noscript>
     </>
   );
 }

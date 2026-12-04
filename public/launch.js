@@ -1,6 +1,8 @@
 'use strict';
 
 const byId = id => document.getElementById(id);
+const game = byId('game');
+const tablet = game.hasAttribute('data-tablet');
 const frame = byId('frame');
 const stage = byId('stage');
 const film = byId('film');
@@ -8,6 +10,7 @@ const downloadArt = byId('download-art');
 const downloadHud = byId('loading-hud');
 const loadingScreen = byId('loading');
 const portraitDevice = matchMedia('(orientation: portrait) and (pointer: coarse)');
+const touchPointer = matchMedia('(pointer: coarse)');
 const rotateScreen = byId('rotate-screen');
 const fullscreenTools = byId('fullscreen-tools');
 const fullscreenToggle = byId('fullscreen-toggle');
@@ -159,7 +162,7 @@ function resetSkip() {
 }
 function syncSkip() {
   const available = scene === 'prologue' && !returningFromIntro && film.currentTime >= skipDelay && !portraitDevice.matches;
-  if (available && !cinematicSkip.classList.contains('available')) announce('Hold Enter for three seconds to skip.');
+  if (available && !tablet && !touchPointer.matches && !cinematicSkip.classList.contains('available')) announce('Hold Enter for three seconds to skip.');
   cinematicSkip.classList.toggle('available', available);
   if (!available) resetSkip();
 }
@@ -264,7 +267,6 @@ function showScene(name) {
   if (scene === 'loading' && name !== 'loading') downloadArt.pause();
   if (scene === 'cover' && name !== 'cover') titleMovie.pause();
   scene = name;
-  byId('touch-pad').hidden = true;
   syncFullscreenControl();
   loadingScreen.hidden = downloadHud.hidden = name !== 'loading';
   cover.hidden = name !== 'cover';
@@ -314,13 +316,16 @@ function syncBrightness() {
   menu.querySelector('.calibration').style.filter = 'brightness(' + (2 ** ((prefs.brightness - 15) / 4)) + ')';
 }
 function finishScreen() {
+  const touch = game.hasAttribute('data-touch-buttons');
   const navigation = controllerInput.method === 'controller' ? 'the D-pad to navigate and the bottom face button to select' :
     keyboardBindings.hint('previousRow') + ' and ' + keyboardBindings.hint('nextRow') + ' to navigate and ' + keyboardBindings.hint('continue') + ' to select';
+  const next = touch ? 'tap Continue to begin' :
+    '<span class="prompt-phrase">press <span class="inline-hint">' + keycap('continue','A') + '</span></span> to continue';
   return '<div class="finish-copy"><h1>FINISH SETUP?</h1>' +
-    '<p>The <strong>controls</strong> for this browser port use ' + navigation + '.</p>' +
+    (touch ? '' : '<p>The <strong>controls</strong> for this browser port use ' + navigation + '.</p>') +
     '<p>The UI and subtitles are <strong>customizable</strong> to suit your preferences.</p>' +
     '<p>Explore <button class="inline-settings" type="button" data-action="settings">settings <span class="inline-hint">' + keycap('settings','≡') +
-    '</span></button> before you begin, or <span class="prompt-phrase">press <span class="inline-hint">' + keycap('continue','A') + '</span></span> to continue.</p></div>';
+    '</span></button> before you begin, or ' + next + '.</p></div>';
 }
 function rowDisabled(index) {
   if (steps[step] === 'legal') {
@@ -652,7 +657,7 @@ function action(name) {
       chooseSound(true);
       menuAudio.play('confirm');
       playScene('studio');
-      if (matchMedia('(pointer: coarse)').matches) enterFullscreen();
+      if (touchPointer.matches) enterFullscreen();
     }
     return;
   }
@@ -852,9 +857,6 @@ document.addEventListener('keydown', event => {
   } }
 });
 film.addEventListener('timeupdate', syncSkip);
-film.addEventListener('playing', () => {
-  if (scene === 'prologue') byId('touch-pad').hidden = false;
-});
 film.addEventListener('ended', () => {
   if (!film.ended) return;
   if (scene === 'studio') setup();
@@ -1079,6 +1081,10 @@ new ResizeObserver(([entry]) => {
   if (width && height) rotateScreen.style.setProperty('--rotate-scale', Math.max(width / 1920, height / 1080));
 }).observe(rotateScreen);
 
+function syncTouchButtons() {
+  game.toggleAttribute('data-touch-buttons', tablet || (touchPointer.matches && controllerInput.method !== 'controller'));
+}
+
 async function boot() {
   videoWorker = connectVideoWorker().catch(() => null);
   if (location.protocol === 'file:') {
@@ -1097,10 +1103,14 @@ async function boot() {
   resize();
   applyPrefs();
   advancedSettings.bind();
-  controllerInput.init(controllerCommand,advancedSettings.updateInputStatus,input => {
+  controllerInput.init(controllerCommand,() => {
+    syncTouchButtons();
+    advancedSettings.updateInputStatus();
+  },input => {
     if (input) releasePrompt(input);
     else if (heldPrompt?.input?.startsWith('pad-')) releasePrompt(heldPrompt.input,true);
   },scrollNotice);
+  touchPointer.addEventListener('change',syncTouchButtons);
   menuAudio.prepare();
   // The other artwork is already requested by the logo, video poster and responsive cover elements.
   const calibration = new Image();

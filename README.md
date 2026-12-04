@@ -22,6 +22,9 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
+Append `?preview=tablet` to the local URL to see the iPad buttons in a desktop
+browser, or `?preview=phone` to see the phone notice.
+
 Production:
 
 ```bash
@@ -57,15 +60,17 @@ The clone reproduces the full source sequence:
 5. **Resumed loading** — progress picks up where it left off and finishes faster. Select Continue when loading completes.
 6. **Rickroll** — the video plays after Continue.
 
-Portrait phones show a “Rotate to landscape” dialog.
+Phones show a message directing visitors to Windows, Mac, iPad, or Linux.
+iPad users can play in landscape using tap buttons, with the opening video
+shown without the on-screen controller.
 
 ## Project map
 
 | Source | Clone |
 | --- | --- |
 | `/` static document | `src/app/page.tsx` + `src/components/sites/gtgta/LaunchExperience.tsx` |
-| `launch.css`, `touch-controls.css`, `scenery.css`, `settings.css`, `settings-previews.css`, `controller.css` | `src/app/site.css` (concatenated in source order) |
-| `launch.js`, `settings.js`, `settings-data.js`, `settings-previews.js`, `controller.js`, `controller-input.js`, `keyboard-bindings.js`, `menu-audio.js`, `scenery.js`, `scroll-fade.js`, `touch-controls.js` | `public/*.js`, loaded in order by `GameRuntime.tsx` after hydration |
+| `launch.css`, `scenery.css`, `settings.css`, `settings-previews.css`, `controller.css` | `src/app/site.css` (concatenated in source order) |
+| `launch.js`, `settings.js`, `settings-data.js`, `settings-previews.js`, `controller.js`, `controller-input.js`, `keyboard-bindings.js`, `menu-audio.js`, `scenery.js`, `scroll-fade.js` | `public/*.js`, loaded in order by `GameRuntime.tsx` after hydration |
 | `assets/*` | `public/assets/*` |
 | `media-worker.js` | `public/media-worker.js` |
 
@@ -74,7 +79,6 @@ Portrait phones show a “Rotate to landscape” dialog.
 - `BrandDefs.tsx` — PlayStation symbol `<symbol>` definitions.
 - `LoadingScreen.tsx` — `#loading` artwork and `#loading-hud` progress.
 - `Cover.tsx` — key art, title video, and play prompt.
-- `TouchPad.tsx` — on-screen Xbox-style controls.
 - `Overlays.tsx` — fullscreen tools, key-binding dialog, rotate dialog, font error.
 - `LaunchExperience.tsx` — composes the document body.
 - `GameRuntime.tsx` — mounts the source runtime after React hydration.
