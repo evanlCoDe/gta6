@@ -131,11 +131,48 @@ const downloadAssets = [
 const readyToStartPercent = 36;
 let loadingStartedAt = 0;
 let savedLoadingPercent = 0;
+let returningFromIntro = false;
 const revealBuffer = document.createElement('video');
 revealBuffer.preload = 'auto';
 revealBuffer.crossOrigin = 'anonymous';
 let revealRetryAt = 0;
+const skipDelay = 60;
+const skipHoldMs = 3000;
+film.insertAdjacentHTML('afterend', `
+  <div id="cinematic-skip" aria-hidden="true">
+    <span>Skip</span>
+    <kbd>Enter<svg viewBox="0 0 64 30">
+      <path pathLength="100" d="M32 2 H57 Q62 2 62 7 V23 Q62 28 57 28 H7 Q2 28 2 23 V7 Q2 2 7 2 Z"/>
+    </svg></kbd>
+  </div>
+`);
+const cinematicSkip = byId('cinematic-skip');
+const skipBorder = cinematicSkip.querySelector('path');
+let skipFrame;
+let skipStartedAt;
+function resetSkip() {
+  if (skipStartedAt === undefined) return;
+  cancelAnimationFrame(skipFrame);
+  skipStartedAt = undefined;
+  cinematicSkip.classList.remove('holding');
+  skipBorder.style.strokeDashoffset = '100';
+}
+function syncSkip() {
+  const available = scene === 'prologue' && !returningFromIntro && film.currentTime >= skipDelay && !portraitDevice.matches;
+  if (available && !cinematicSkip.classList.contains('available')) announce('Hold Enter for three seconds to skip.');
+  cinematicSkip.classList.toggle('available', available);
+  if (!available) resetSkip();
+}
+function holdSkip(now) {
+  const progress = Math.min(1, (now - skipStartedAt) / skipHoldMs);
+  skipBorder.style.strokeDashoffset = String(100 * (1 - progress));
+  if (progress === 1) finishIntro();
+  else skipFrame = requestAnimationFrame(holdSkip);
+}
 async function finishIntro() {
+  if (returningFromIntro) return;
+  returningFromIntro = true;
+  syncSkip();
   if (!reducedMotion.matches) {
     const duration = 260;
     const fade = film.animate([{opacity:1},{opacity:0}], duration);
@@ -145,6 +182,7 @@ async function finishIntro() {
       new Promise(resolve => setTimeout(resolve, duration + 100))
     ]);
   }
+  film.pause();
   beginLoading(true);
   if (!reducedMotion.matches) {
     for (const element of [loadingScreen, downloadHud]) element.animate([{opacity:0},{opacity:1}], 300);
@@ -756,14 +794,29 @@ menu.addEventListener('focusin', event => {
   if (steps[step] === 'legal' && keyboard) focusRow(Number(entry.dataset.row), true);
 });
 document.addEventListener('keyup', event => {
+  if (event.key === 'Enter') resetSkip();
   releasePrompt(event.code);
 });
-window.addEventListener('blur', () => { if (heldPrompt) releasePrompt(heldPrompt.input,true); });
+window.addEventListener('blur', () => {
+  resetSkip();
+  if (heldPrompt) releasePrompt(heldPrompt.input,true);
+});
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && heldPrompt) releasePrompt(heldPrompt.input,true);
+  if (!document.hidden) return;
+  resetSkip();
+  if (heldPrompt) releasePrompt(heldPrompt.input,true);
 });
 document.addEventListener('keydown', event => {
   if (scene === 'boot' || portraitDevice.matches || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+  if (scene === 'prologue' && event.key === 'Enter' && cinematicSkip.classList.contains('available')) {
+    event.preventDefault();
+    if (!event.repeat && skipStartedAt === undefined) {
+      skipStartedAt = performance.now();
+      cinematicSkip.classList.add('holding');
+      skipFrame = requestAnimationFrame(holdSkip);
+    }
+    return;
+  }
   const key = event.key.toLowerCase();
   const focusedPrompt = event.target.closest('.game-actions .prompt,.inline-settings,.settings-tabs [data-action]');
   if (focusedPrompt && (key === 'enter' || key === ' ')) {
@@ -798,6 +851,7 @@ document.addEventListener('keydown', event => {
     pressAction(cmd, button, event.code);
   } }
 });
+film.addEventListener('timeupdate', syncSkip);
 film.addEventListener('playing', () => {
   if (scene === 'prologue') byId('touch-pad').hidden = false;
 });
@@ -953,6 +1007,7 @@ function beginLoading(resuming = false) {
   tick();
 }
 function syncOrientation() {
+  syncSkip();
   if (portraitDevice.matches) {
     if (rotateScreen.open) return;
     rotatedAt = performance.now();

@@ -53,7 +53,7 @@ The clone reproduces the full source sequence:
 1. **Loading and cover** — select Start when it appears to open the cover. At 100%, the loading screen waits for Start.
 2. **Studio intro** — Play GTGTA plays the GTA load-in video.
 3. **Setup and legal notices** — configure navigation, text, subtitles, brightness, and advanced settings.
-4. **Opening cinematic** — the full clip plays before the download resumes.
+4. **Opening cinematic** — after one minute of playback, hold Enter for three seconds to skip.
 5. **Resumed loading** — progress picks up where it left off and finishes faster. Select Continue when loading completes.
 6. **Rickroll** — the video plays after Continue.
 
