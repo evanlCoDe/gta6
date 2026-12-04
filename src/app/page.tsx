@@ -1,5 +1,5 @@
-import { ConsoleHome } from "@/components/sites/gtgta/ConsoleHome";
+import { ConsoleStartup } from "@/components/sites/gtgta/ConsoleStartup";
 
 export default function Home() {
-  return <ConsoleHome />;
+  return <ConsoleStartup />;
 }
