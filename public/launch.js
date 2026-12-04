@@ -71,14 +71,13 @@ const scenes = { studio: 'studio', prologue: 'opening', presents: 'rickroll' };
 const standardWidths = [1280, 1920, 3840];
 const openingWidths = [1280, 1920, 2560, 3840];
 const widthSuffix = {1280:'-720', 1920:'', 2560:'-1440', 3840:'-2160'};
-const maxPlayableWidth = {studio:3840, title:3840, downloading:3840, opening:1920, rickroll:1920};
+const maxPlayableWidth = {studio:3840, title:3840, opening:1920, rickroll:1920};
 const clipVersions = {studio:'?cut=centered', opening:'?cut=full-width'};
 function mediaPath(clip,width) {
   return 'assets/' + clip + widthSuffix[width] + '.mp4' + (clipVersions[clip] || '');
 }
 function rendition(clip) {
-  const isDownload = clip === 'downloading';
-  const box = (isDownload ? loadingScreen : frame).getBoundingClientRect();
+  const box = frame.getBoundingClientRect();
   const density = window.devicePixelRatio || 1;
   const pixels = Math.round(Math.max(box.width, box.height * 16 / 9) * density);
   const widths = clip === 'opening' ? openingWidths : standardWidths;
@@ -132,42 +131,20 @@ const downloadAssets = [
 const readyToStartPercent = 36;
 let loadingStartedAt = 0;
 let savedLoadingPercent = 0;
-let returningFromIntro = false;
 const revealBuffer = document.createElement('video');
 revealBuffer.preload = 'auto';
 revealBuffer.crossOrigin = 'anonymous';
 let revealRetryAt = 0;
-const skipDelay = 45;
-const skipHoldMs = 3000;
-film.insertAdjacentHTML('afterend', '<div id="cinematic-skip" aria-hidden="true"><span>Skip</span><kbd>Enter<svg viewBox="0 0 64 30"><path pathLength="100" d="M32 2 H57 Q62 2 62 7 V23 Q62 28 57 28 H7 Q2 28 2 23 V7 Q2 2 7 2 Z"/></svg></kbd></div>');
-const cinematicSkip = byId('cinematic-skip');
-const skipBorder = cinematicSkip.querySelector('path');
-let skipFrame;
-let skipStartedAt;
-function resetSkip() {
-  cancelAnimationFrame(skipFrame);
-  skipStartedAt = undefined;
-  cinematicSkip.classList.remove('holding');
-  skipBorder.style.strokeDashoffset = '100';
-}
-function syncSkip() {
-  const available = scene === 'prologue' && !returningFromIntro && film.currentTime >= skipDelay && !portraitDevice.matches;
-  if (available && !cinematicSkip.classList.contains('available')) announce('Hold Enter for three seconds to skip.');
-  cinematicSkip.classList.toggle('available', available);
-  if (!available) resetSkip();
-}
-function holdSkip(now) {
-  const progress = Math.min(1, (now - skipStartedAt) / skipHoldMs);
-  skipBorder.style.strokeDashoffset = String(100 * (1 - progress));
-  if (progress === 1) finishIntro();
-  else skipFrame = requestAnimationFrame(holdSkip);
-}
 async function finishIntro() {
-  if (returningFromIntro) return;
-  returningFromIntro = true;
-  syncSkip();
-  if (!reducedMotion.matches) await film.animate([{opacity:1},{opacity:0}], 260).finished;
-  film.pause();
+  if (!reducedMotion.matches) {
+    const duration = 260;
+    const fade = film.animate([{opacity:1},{opacity:0}], duration);
+    // Continue if the browser leaves the fade pending after playback ends.
+    await Promise.race([
+      fade.finished.catch(() => {}),
+      new Promise(resolve => setTimeout(resolve, duration + 100))
+    ]);
+  }
   beginLoading(true);
   if (!reducedMotion.matches) {
     for (const element of [loadingScreen, downloadHud]) element.animate([{opacity:0},{opacity:1}], 300);
@@ -542,6 +519,7 @@ function chooseSound(value) {
   if (value) menuAudio.unlock();
   menuAudio.syncVolume();
   film.muted = !value;
+  if (scene === 'loading') playDownloadArt();
   renderTransport();
 }
 async function attemptPlay(ticket) {
@@ -628,7 +606,8 @@ function action(name) {
     if (scene === 'loading' && downloadReady) {
       if (!soundChosen) chooseSound(true);
       menuAudio.play('confirm');
-      startTitle();
+      if (downloadHud.hasAttribute('data-resuming')) playScene('presents');
+      else startTitle();
       return;
     }
     if (scene === 'cover') {
@@ -640,7 +619,10 @@ function action(name) {
     return;
   }
   if (name !== 'sound' && !soundChosen && ['continue','increase','decrease'].includes(name)) chooseSound(true);
-  if (name === 'sound') { chooseSound(!sound); return; }
+  if (name === 'sound') {
+    chooseSound(scene === 'loading' && !downloadArt.hidden ? downloadArt.muted : !sound);
+    return;
+  }
   if (name === 'retry' && interrupted && scenes[scene]) {
     if (film.error) film.load();
     attemptPlay(generation);
@@ -729,7 +711,10 @@ frame.addEventListener('click', event => {
 });
 for (const type of ['click', 'keydown']) {
   document.addEventListener(type, event => {
-    if (scene !== 'boot' && event.isTrusted && !portraitDevice.matches && (sound || !soundChosen)) menuAudio.unlock();
+    if (scene === 'boot' || !event.isTrusted || portraitDevice.matches || (soundChosen && !sound)) return;
+    menuAudio.unlock();
+    if (scene === 'loading' && !downloadArt.hidden && downloadArt.muted &&
+        (type === 'click' || keyboardBindings.command(event) !== 'sound')) playDownloadArt();
   }, {capture:true});
 }
 document.addEventListener('click', event => {
@@ -771,29 +756,14 @@ menu.addEventListener('focusin', event => {
   if (steps[step] === 'legal' && keyboard) focusRow(Number(entry.dataset.row), true);
 });
 document.addEventListener('keyup', event => {
-  if (event.key === 'Enter') resetSkip();
   releasePrompt(event.code);
 });
-window.addEventListener('blur', resetSkip);
-film.addEventListener('timeupdate', syncSkip);
 window.addEventListener('blur', () => { if (heldPrompt) releasePrompt(heldPrompt.input,true); });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    resetSkip();
-    if (heldPrompt) releasePrompt(heldPrompt.input,true);
-  }
+  if (document.hidden && heldPrompt) releasePrompt(heldPrompt.input,true);
 });
 document.addEventListener('keydown', event => {
   if (scene === 'boot' || portraitDevice.matches || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
-  if (scene === 'prologue' && event.key === 'Enter' && cinematicSkip.classList.contains('available')) {
-    event.preventDefault();
-    if (!event.repeat && skipStartedAt === undefined) {
-      skipStartedAt = performance.now();
-      cinematicSkip.classList.add('holding');
-      skipFrame = requestAnimationFrame(holdSkip);
-    }
-    return;
-  }
   const key = event.key.toLowerCase();
   const focusedPrompt = event.target.closest('.game-actions .prompt,.inline-settings,.settings-tabs [data-action]');
   if (focusedPrompt && (key === 'enter' || key === ' ')) {
@@ -847,7 +817,6 @@ film.addEventListener('error', () => {
 });
 let warmTimer;
 let videoWorker;
-let loadingArtEnabled = false;
 let warmPlan = '';
 async function connectVideoWorker() {
   if (!navigator.serviceWorker || location.protocol === 'file:') return null;
@@ -866,7 +835,7 @@ async function connectVideoWorker() {
 }
 async function warmUpcomingVideos() {
   if (scene !== 'loading' || portraitDevice.matches) return;
-  const clips = reducedMotion.matches ? ['studio','opening','rickroll'] : ['title','studio','opening','downloading','rickroll'];
+  const clips = reducedMotion.matches ? ['studio','opening','rickroll'] : ['title','studio','opening','rickroll'];
   const urls = clips.map(clip => new URL(rendition(clip),document.baseURI).href);
   const plan = urls.join(' ');
   if (plan === warmPlan) return;
@@ -876,7 +845,7 @@ async function warmUpcomingVideos() {
   if (worker) { worker.postMessage({type:'warm-videos',urls}); return; }
   for (const url of urls) {
     if (warmPlan !== plan) return;
-    if (url === downloadArt.currentSrc || location.protocol === 'file:') continue;
+    if (location.protocol === 'file:') return;
     try {
       const response = await fetch(url,{priority:'low',cache:'force-cache'});
       if (response.ok) await response.body?.pipeTo(new WritableStream());
@@ -895,41 +864,31 @@ const resize = () => {
   }
 };
 new ResizeObserver(resize).observe(frame);
+let downloadPlayback = 0;
 function playDownloadArt() {
   if (scene !== 'loading' || portraitDevice.matches) return;
-  downloadArt.hidden = !loadingArtEnabled || reducedMotion.matches;
+  const ticket = ++downloadPlayback;
+  downloadArt.hidden = reducedMotion.matches;
   if (downloadArt.hidden) {
     downloadArt.pause();
     return;
   }
-  const source = rendition('downloading');
-  if (downloadArt.getAttribute('src') !== source) downloadArt.src = source;
-  else if (downloadArt.error) downloadArt.load();
-  const ticket = generation;
-  downloadArt.play().catch(error => {
-    if (error.name !== 'AbortError' && scene === 'loading' && generation === ticket &&
-        downloadArt.getAttribute('src') === source) downloadArt.hidden = true;
-  });
+  if (downloadArt.error) downloadArt.load();
+  downloadArt.muted = soundChosen && !sound;
+  const recover = error => {
+    if (error.name === 'AbortError' || scene !== 'loading' || ticket !== downloadPlayback ||
+        downloadArt.hidden || portraitDevice.matches) return;
+    if (error.name === 'NotAllowedError' && !downloadArt.muted) {
+      downloadArt.muted = true;
+      downloadArt.play().catch(recover);
+    } else {
+      downloadArt.hidden = true;
+    }
+  };
+  downloadArt.play().catch(recover);
 }
-// Keep the current decoder running throughout a window drag. CSS crops the
-// wide master around the character. The next scene selects its own rendition.
-const downloadFocus = ['65%', '59%', '45%', '41%', '65%'];
-function frameDownloadArt() {
-  const shot = Math.min(4, Math.floor(downloadArt.currentTime / 12));
-  downloadArt.style.setProperty('--focus', downloadFocus[shot]);
-}
-for (const event of ['loadeddata', 'timeupdate', 'seeked']) downloadArt.addEventListener(event, frameDownloadArt);
-downloadArt.addEventListener('playing', () => {
-  if (scene !== 'loading' || reducedMotion.matches || portraitDevice.matches) { downloadArt.pause(); return; }
-  // Resume on the current portrait if buffering or a motion preference change delayed playback.
-  const elapsed = (performance.now() - loadingStartedAt) / 1000;
-  const position = Math.min(elapsed, downloadArt.duration - 1 / 30);
-  if (Number.isFinite(position) && Math.abs(downloadArt.currentTime - position) > 0.5) downloadArt.currentTime = position;
-});
 downloadArt.addEventListener('error', () => {
-  if (scene !== 'loading' || !downloadArt.error) return;
-  if (lowerRendition(downloadArt, 'downloading')) playDownloadArt();
-  else downloadArt.hidden = true;
+  if (scene === 'loading') downloadArt.hidden = true;
 });
 reducedMotion.addEventListener('change', playDownloadArt);
 reducedMotion.addEventListener('change', warmUpcomingVideos);
@@ -942,9 +901,12 @@ function beginLoading(resuming = false) {
   const readout = byId('loading-percent');
   const detail = byId('download-detail');
   const start = loader.querySelector('.download-start');
+  const startLabel = resuming ? 'Continue' : 'Start';
   downloadReady = false;
   start.hidden = true;
+  start.querySelector('.button-label').textContent = startLabel;
   loader.removeAttribute('data-ready');
+  loader.removeAttribute('data-complete');
   loader.toggleAttribute('data-resuming', resuming);
   loader.style.setProperty('--ready-at', readyToStartPercent + '%');
   showScene('loading');
@@ -954,20 +916,24 @@ function beginLoading(resuming = false) {
   announce('Loading.');
 
   function tick() {
-    if (ticket !== generation || scene !== 'loading' || portraitDevice.matches) return;
+    if (ticket !== generation || scene !== 'loading' || portraitDevice.matches || loader.hasAttribute('data-complete')) return;
     const elapsed = (resuming ? downloadPercentAt[savedLoadingPercent] : 0) + Math.max(0, performance.now() - loadingStartedAt - (resuming ? 350 : 0)) * (resuming ? 4 : 1);
     const next = downloadPercentAt.findIndex(time => time > elapsed);
     const revealReady = !resuming || revealBuffer.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
-    const percent = next < 0 ? (revealReady ? 100 : Math.max(savedLoadingPercent, 99)) : Math.max(0, next - 1);
+    const percent = next < 0 ? (revealReady ? 100 : 99) : Math.max(0, next - 1);
+    const complete = percent === 100;
     progress.setAttribute('aria-valuenow', String(percent));
     progress.style.setProperty('--progress', percent / 100);
-    readout.textContent = '(' + percent + '%)';
+    readout.textContent = complete ? 'Loading Complete' : 'Loading (' + percent + '%)';
     const asset = downloadAssets[Math.min(downloadAssets.length - 1, Math.floor(percent / 100 * downloadAssets.length))];
     if (detail.textContent !== asset) detail.textContent = asset;
 
-    if (percent === 100 && revealReady) {
-      if (resuming) loadingTimer = setTimeout(() => playScene('presents'), 300);
-      else startTitle();
+    if (complete) {
+      downloadReady = true;
+      loader.setAttribute('data-complete', '');
+      loader.setAttribute('data-ready', '');
+      start.hidden = false;
+      announce('Loading complete. Choose ' + startLabel + ' to continue.');
       return;
     }
     if (resuming && revealBuffer.error && performance.now() >= revealRetryAt) {
@@ -987,7 +953,6 @@ function beginLoading(resuming = false) {
   tick();
 }
 function syncOrientation() {
-  syncSkip();
   if (portraitDevice.matches) {
     if (rotateScreen.open) return;
     rotatedAt = performance.now();
@@ -1087,7 +1052,6 @@ async function boot() {
   calibration.src = 'assets/calibration.svg';
   document.documentElement.classList.remove('loading-fonts');
   beginLoading();
-  videoWorker.then(() => { loadingArtEnabled = true; playDownloadArt(); });
   portraitDevice.addEventListener('change',syncOrientation);
   syncOrientation();
 }

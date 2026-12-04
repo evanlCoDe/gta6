@@ -6,11 +6,12 @@ export function LoadingScreen() {
       <video
         id="download-art"
         className="loading-art"
-        poster={`${basePath}/assets/downloading-still.webp`}
+        src={`${basePath}/assets/gta6bootup.mp4`}
+        poster={`${basePath}/assets/gta6bootup-still.jpg`}
         crossOrigin="anonymous"
-        muted
+        loop
         playsInline
-        preload="auto"
+        preload="none"
         draggable="false"
         disablePictureInPicture
         aria-hidden="true"
@@ -36,9 +37,7 @@ export function LoadingHud() {
     >
       <div className="loading-caption" aria-hidden="true">
         <i className="loading-spinner" />
-        <span>
-          Loading <span id="loading-percent">(0%)</span>
-        </span>
+        <span id="loading-percent">Loading (0%)</span>
       </div>
       <div className="download-actions">
         <p id="download-detail" />
