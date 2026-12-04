@@ -5,9 +5,17 @@ const menuAudio = (() => {
   const cues = ['confirm', 'up', 'down', 'option', 'adjust', 'tab', 'back'];
   const buffers = new Map();
   const audioElements = new Map();
+  let trialEnded = window.__gtgtaTrialExpired === true;
   let context;
   let output;
   let resuming;
+
+  function stopForExpiredTrial() {
+    trialEnded = true;
+    if (context && context.state !== 'closed') context.suspend().catch(() => {});
+    for (const audio of audioElements.values()) audio.pause();
+  }
+  document.addEventListener('gtgta:free-trial-expired', stopForExpiredTrial);
 
   function syncVolume() {
     const volume = sound ? advancedSettings.volume('ui') : 0;
@@ -43,6 +51,7 @@ const menuAudio = (() => {
   }
 
   function unlock() {
+    if (trialEnded) return;
     prepare();
     if (!context || context.state === 'running') return;
     if (!resuming) resuming = context.resume().catch(() => {}).finally(() => { resuming = null; });
@@ -61,7 +70,7 @@ const menuAudio = (() => {
   }
 
   function play(cue) {
-    if (!sound || portraitDevice.matches || !advancedSettings.volume('ui')) return;
+    if (trialEnded || !sound || portraitDevice.matches || !advancedSettings.volume('ui')) return;
     const ready = unlock();
     if (!context) { playElement(cue); return; }
     const requestedAt = performance.now();

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { FreeTrialTimer } from "@/components/sites/gtgta/FreeTrialTimer";
 import "./site.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -90,7 +91,10 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
       </head>
-      <body>{children}</body>
+      <body>
+        <FreeTrialTimer />
+        {children}
+      </body>
     </html>
   );
 }

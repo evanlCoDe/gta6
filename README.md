@@ -66,6 +66,11 @@ directing visitors to Windows, Mac, iPad, or Linux.
 iPad users can play in landscape using tap buttons, with the opening video
 shown without the on-screen controller.
 
+The fan-made simulation trial starts on the first Play selection and lasts five
+hours. Its remaining time persists across refreshes and counts down in the game,
+including in background tabs. It pauses and hides on the console home screen,
+then resumes when the game is opened again.
+
 ## Project map
 
 | Source | Clone |

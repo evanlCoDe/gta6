@@ -244,6 +244,14 @@
   line-height: 1.47;
 }
 
+.launchMessage {
+  max-width: 34ch;
+  margin-top: 0.65rem;
+  color: #ffd1cf;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
 .actions {
   gap: 0.55rem;
   margin-top: clamp(0.85rem, 2.2vh, 1.5rem);

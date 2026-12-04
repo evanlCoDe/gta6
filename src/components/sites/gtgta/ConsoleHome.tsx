@@ -4,7 +4,8 @@ import {
   ArrowUpRight, Check, CircleHelp,
   Maximize, MoreHorizontal, Play, Search, Settings, UserRound, X,
 } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent } from "react";
+import { startFreeTrial } from "@/lib/free-trial";
 import styles from "./ConsoleHome.module.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -90,6 +91,7 @@ export function ConsoleHome() {
   const [lastLaunch, setLastLaunch] = useState<string | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [displayMessage, setDisplayMessage] = useState("");
+  const [launchMessage, setLaunchMessage] = useState("");
   const time = useSyncExternalStore(subscribeToClock, () => formatTime.format(Date.now()), () => "");
 
   const hasSearchMatch = gameTitle.toLowerCase().includes(query.trim().toLowerCase());
@@ -173,6 +175,17 @@ export function ConsoleHome() {
     });
   }
 
+  function launchGame(event: ReactMouseEvent<HTMLAnchorElement>) {
+    try {
+      startFreeTrial();
+      rememberLaunch();
+      setLaunchMessage("");
+    } catch {
+      event.preventDefault();
+      setLaunchMessage("The trial timer could not be saved. Enable browser storage and try again.");
+    }
+  }
+
   async function toggleFullscreen() {
     try {
       setDisplayMessage("");
@@ -235,13 +248,14 @@ export function ConsoleHome() {
               <h1 className="sr-only">{gameTitle}</h1>
               <p className={styles.description}>{description}</p>
               <div className={styles.actions}>
-                <a className={styles.primary} data-console-action href={playHref} onClick={rememberLaunch}>
+                <a className={styles.primary} data-console-action href={playHref} onClick={launchGame}>
                   <Play size={17} aria-hidden="true" /> Play
                 </a>
                 <button type="button" className={styles.iconButton} data-console-action aria-label="More options" onClick={() => openPanel("options", "Game options")}>
                   <MoreHorizontal aria-hidden="true" />
                 </button>
               </div>
+              {launchMessage && <p className={styles.launchMessage} role="status">{launchMessage}</p>}
             </div>
 
             <button type="button" className={styles.offer} data-console-action onClick={() => openPanel("product", gameTitle)}>
@@ -300,7 +314,8 @@ export function ConsoleHome() {
               </>
             )}
             <p className={styles.status}><Check size={15} aria-hidden="true" /> {installStatus}</p>
-            <a className={styles.primary} href={playHref} onClick={rememberLaunch}><Play size={17} aria-hidden="true" /> Play</a>
+            <a className={styles.primary} href={playHref} onClick={launchGame}><Play size={17} aria-hidden="true" /> Play</a>
+            {launchMessage && <p className={styles.launchMessage} role="status">{launchMessage}</p>}
             {panel.view === "options" && (
               <button type="button" className={styles.secondary} onClick={() => openPanel("product", gameTitle)}>Edition details</button>
             )}
