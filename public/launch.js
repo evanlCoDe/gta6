@@ -71,8 +71,8 @@ const scenes = { studio: 'studio', prologue: 'opening', presents: 'rickroll' };
 const standardWidths = [1280, 1920, 3840];
 const openingWidths = [1280, 1920, 2560, 3840];
 const widthSuffix = {1280:'-720', 1920:'', 2560:'-1440', 3840:'-2160'};
-const maxPlayableWidth = {studio:3840, title:3840, downloading:3840, opening:3840, rickroll:1920};
-const clipVersions = {studio:'?cut=centered', opening:'?cut=extended-intro'};
+const maxPlayableWidth = {studio:3840, title:3840, downloading:3840, opening:1920, rickroll:1920};
+const clipVersions = {studio:'?cut=centered', opening:'?cut=full-width'};
 function mediaPath(clip,width) {
   return 'assets/' + clip + widthSuffix[width] + '.mp4' + (clipVersions[clip] || '');
 }
@@ -161,12 +161,6 @@ function holdSkip(now) {
   skipBorder.style.strokeDashoffset = String(100 * (1 - progress));
   if (progress === 1) finishIntro();
   else skipFrame = requestAnimationFrame(holdSkip);
-}
-function startIntro() {
-  savedLoadingPercent = Number(downloadHud.querySelector('[role="progressbar"]').getAttribute('aria-valuenow'));
-  clearTimeout(loadingTimer);
-  revealBuffer.src = rendition('rickroll');
-  playScene('prologue');
 }
 async function finishIntro() {
   if (returningFromIntro) return;
@@ -260,6 +254,7 @@ function showScene(name) {
   loadingScreen.hidden = downloadHud.hidden = name !== 'loading';
   cover.hidden = name !== 'cover';
   menu.hidden = name !== 'setup' && name !== 'settings';
+  film.classList.toggle('opening-cinematic', name === 'prologue');
   film.hidden = !scenes[name];
   transport.hidden = true;
   interrupted = false;
@@ -414,6 +409,7 @@ function storeSettings() {
 }
 function startPrologue() {
   storeSettings();
+  revealBuffer.src = rendition('rickroll');
   playScene('prologue');
 }
 function syncLegalReview() {
@@ -604,6 +600,8 @@ function runTitle() {
   });
 }
 function startTitle() {
+  savedLoadingPercent = Number(downloadHud.querySelector('[role="progressbar"]').getAttribute('aria-valuenow'));
+  clearTimeout(loadingTimer);
   ++generation;
   showScene('cover');
   titleSettled = false;
@@ -630,7 +628,7 @@ function action(name) {
     if (scene === 'loading' && downloadReady) {
       if (!soundChosen) chooseSound(true);
       menuAudio.play('confirm');
-      startIntro();
+      startTitle();
       return;
     }
     if (scene === 'cover') {
@@ -868,7 +866,7 @@ async function connectVideoWorker() {
 }
 async function warmUpcomingVideos() {
   if (scene !== 'loading' || portraitDevice.matches) return;
-  const clips = reducedMotion.matches ? ['opening','rickroll'] : ['downloading','opening','rickroll'];
+  const clips = reducedMotion.matches ? ['studio','opening','rickroll'] : ['title','studio','opening','downloading','rickroll'];
   const urls = clips.map(clip => new URL(rendition(clip),document.baseURI).href);
   const plan = urls.join(' ');
   if (plan === warmPlan) return;
@@ -969,7 +967,7 @@ function beginLoading(resuming = false) {
 
     if (percent === 100 && revealReady) {
       if (resuming) loadingTimer = setTimeout(() => playScene('presents'), 300);
-      else startIntro();
+      else startTitle();
       return;
     }
     if (resuming && revealBuffer.error && performance.now() >= revealRetryAt) {

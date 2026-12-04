@@ -50,10 +50,12 @@ npm run check      # lint + typecheck + production build
 
 The clone reproduces the full source sequence:
 
-1. **Loading** — the simulated download opens the intro when Start is available.
-2. **Intro cinematic** — after 45 seconds, hold Enter for three seconds to skip.
-3. **Resumed loading** — progress picks up where it left off and finishes faster.
-4. **Rickroll** — the video starts automatically when it can play.
+1. **Loading and cover** — the simulated download opens the cover when Start is available.
+2. **Studio intro** — Play GTGTA plays the GTA load-in video.
+3. **Setup and legal notices** — configure navigation, text, subtitles, brightness, and advanced settings.
+4. **Opening cinematic** — after 45 seconds, hold Enter for three seconds to skip.
+5. **Resumed loading** — progress picks up where it left off and finishes faster.
+6. **Rickroll** — the video starts automatically when it can play.
 
 Portrait phones show a “Rotate to landscape” dialog.
 

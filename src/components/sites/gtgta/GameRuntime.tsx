@@ -15,7 +15,7 @@ const RUNTIME_SCRIPTS = [
   "/scroll-fade.js",
   "/settings.js",
   "/menu-audio.js",
-  "/launch.js",
+  "/launch.js?v=restored-flow",
 ] as const;
 
 declare global {

@@ -71,6 +71,8 @@ button:hover:enabled{color:#fff}
   .loading-spinner{animation:none}
 }
 #film{object-fit:contain;object-position:center;background:#000;filter:brightness(var(--luma))}
+#frame:has(#film.opening-cinematic){width:100%;height:100%;background:#000}
+#film.opening-cinematic{inset:50% 0 auto;height:auto;transform:translateY(-50%)}
 #cover{background:black;overflow:hidden}
 .key-art,#title-motion{object-fit:cover}
 #title-motion{position:absolute;inset:0;width:100%;height:100%;background:#000;pointer-events:none}
