@@ -32,19 +32,21 @@ try {
   let html = await readFile(join(copy, "index.html"), "utf8");
   html = replaceOnce(html, '    <p>Unofficial fan-made game</p>\n',
     '    <p>Official GTA 6 Free Trial Version</p>\n');
-  html = replaceOnce(html, '<script src="index.js"></script>',
+  await writeFile(join(copy, "index.html"), html);
+  let embedded = html;
+  embedded = replaceOnce(embedded, '<script src="index.js"></script>',
     '<script src="../stillwater-embed.js"></script>\n  <script src="index.js"></script>');
-  html = replaceOnce(html, '"focusCanvas":true', '"focusCanvas":false');
-  html = replaceOnce(html, 'if (ready) canvas.focus', 'if (ready && stillwaterEmbed.active) canvas.focus');
-  html = replaceOnce(html, 'if (intro.hidden) canvas.focus', 'stillwaterEmbed.ready();');
-  html = replaceOnce(html, 'if (!diagnostic &&', 'if (!stillwaterEmbed.embedded && !diagnostic &&');
-  html = replaceOnce(html, 'onProgress(current, total) {',
+  embedded = replaceOnce(embedded, '"focusCanvas":true', '"focusCanvas":false');
+  embedded = replaceOnce(embedded, 'if (ready) canvas.focus', 'if (ready && stillwaterEmbed.active) canvas.focus');
+  embedded = replaceOnce(embedded, 'if (intro.hidden) canvas.focus', 'stillwaterEmbed.ready();');
+  embedded = replaceOnce(embedded, 'if (!diagnostic &&', 'if (!stillwaterEmbed.embedded && !diagnostic &&');
+  embedded = replaceOnce(embedded, 'onProgress(current, total) {',
     'onProgress(current, total) {\n          stillwaterEmbed.progress(current, total);');
-  html = replaceOnce(html, 'status.textContent = message;',
+  embedded = replaceOnce(embedded, 'status.textContent = message;',
     'status.textContent = message;\n      stillwaterEmbed.error(message);');
-  html = replaceOnce(html, 'const engine = new Engine(config);',
+  embedded = replaceOnce(embedded, 'const engine = new Engine(config);',
     'const engine = new Engine(config);\n      stillwaterEmbed.attach(window.stillwater, engine);');
-  await writeFile(join(copy, "embedded.html"), html);
+  await writeFile(join(copy, "embedded.html"), embedded);
 
   // Move the previous export aside only after the new copy and hooks are ready.
   let hadPrevious = false;
