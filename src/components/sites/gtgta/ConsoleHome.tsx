@@ -2,19 +2,23 @@
 
 import {
   ArrowUpRight, Check, CircleHelp,
-  Maximize, MoreHorizontal, Play, Search, Settings, UserRound, X,
+  Maximize, MoreHorizontal, Play, UserRound, X,
 } from "lucide-react";
+import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent } from "react";
 import { startFreeTrial } from "@/lib/free-trial";
 import { AccountDialog, AccountNotice, type AccountDialogView } from "./AccountDialog";
 import { useAccount } from "./AccountProvider";
+import { MediaGallery } from "./MediaGallery";
+import { PreorderPreview } from "./PreorderPreview";
 import styles from "./ConsoleHome.module.css";
+import preorderStyles from "./PreorderPreview.module.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const playHref = basePath + "/play/";
 const gameTitle = "Grand Theft Auto VI";
 const installStatus = "Pre-Installed (Trial Version 5 Hour).";
-const description = "Experience the biggest, most immersive evolution of the Grand Theft Auto series.";
+const description = "Jason and Lucia have always known the deck is stacked against them. But when an easy score goes wrong, they find themselves on the darkest side of the sunniest place in America, in the middle of a criminal conspiracy stretching across the state of Leonida — forced to rely on each other more than ever if they want to make it out alive.";
 
 const editions = [
   { name: "Standard Edition", price: "$79.99" },
@@ -23,7 +27,7 @@ const editions = [
 
 type Tab = "games" | "media";
 type Panel = { title: string; view: "search" | "settings" | "profile" | "product" |
-  "options" | "controls" };
+  "options" | "controls" | "preorder" };
 
 const formatTime = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 const directions: Readonly<Record<string, "left" | "right" | "up" | "down">> = {
@@ -46,6 +50,12 @@ function centerX(element: HTMLElement) {
   return rect.left + rect.width / 2;
 }
 
+function clickedBackdrop(event: ReactMouseEvent<HTMLDialogElement>) {
+  if (event.target !== event.currentTarget) return false;
+  const { top, right, bottom, left } = event.currentTarget.getBoundingClientRect();
+  return event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom;
+}
+
 function EditionPrices() {
   return (
     <span className={styles.editionPrices}>
@@ -66,6 +76,7 @@ export function ConsoleHome() {
   const { mode, signOut, syncError, syncStatus, user } = useAccount();
   const shell = useRef<HTMLElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const pressedBackdrop = useRef(false);
   const gameTile = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState<Tab>("games");
@@ -79,11 +90,12 @@ export function ConsoleHome() {
   const time = useSyncExternalStore(subscribeToClock, () => formatTime.format(Date.now()), () => "");
 
   const hasSearchMatch = gameTitle.toLowerCase().includes(query.trim().toLowerCase());
+  const showingPreorder = panel?.view === "preorder";
 
   useEffect(() => {
     function navigate(event: KeyboardEvent) {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
-          event.shiftKey || dialog.current?.open || !shell.current ||
+          event.shiftKey || !shell.current || shell.current.querySelector("dialog[open]") ||
           shell.current.closest("[inert]")) return;
 
       const rows = Array.from(shell.current.querySelectorAll("[data-console-row]"), (row) =>
@@ -139,7 +151,22 @@ export function ConsoleHome() {
     if (!panel || !dialog.current) return;
     if (!dialog.current.open) dialog.current.showModal();
     if (panel.view === "search") searchInput.current?.focus();
+    if (panel.view === "preorder") {
+      dialog.current.querySelector<HTMLButtonElement>(":scope > header > button")?.focus({ preventScroll: true });
+      dialog.current.scrollTop = 0;
+    }
   }, [panel]);
+
+  function closePreorder() {
+    const element = dialog.current;
+    if (!element?.open || element.hasAttribute("data-closing")) return;
+    element.setAttribute("data-closing", "");
+    const animations = element.getAnimations();
+    void Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
+      element.close();
+      element.removeAttribute("data-closing");
+    });
+  }
 
   function openPanel(view: Panel["view"], title: string) {
     if (view === "search") setQuery("");
@@ -190,7 +217,7 @@ export function ConsoleHome() {
 
   return (
     <main ref={shell} className={styles.console} aria-label="Console home">
-      <AccountNotice onOpen={setAccountDialogView} />
+      <AccountNotice hidden={tab === "media"} onOpen={setAccountDialogView} />
       <AccountDialog
         view={accountDialogView}
         onClose={() => {
@@ -209,12 +236,6 @@ export function ConsoleHome() {
           </button>
         </nav>
         <div className={styles.tools}>
-          <button type="button" className={styles.iconButton} data-console-action aria-label="Search" onClick={() => openPanel("search", "Search")}>
-            <Search aria-hidden="true" />
-          </button>
-          <button type="button" className={styles.iconButton} data-console-action aria-label="Settings" onClick={() => openPanel("settings", "Settings")}>
-            <Settings aria-hidden="true" />
-          </button>
           <button
             type="button"
             className={user ? styles.accountButton : styles.avatar}
@@ -249,6 +270,13 @@ export function ConsoleHome() {
             </div>
             <p className={styles.selection}>
               <span className={styles.platform}>PS5</span>
+              <span className={`${styles.platform} ${styles.xbox}`}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="11" fill="currentColor" />
+                  <path d="M3.7 5.2C7.8 4 15.2 9.8 19.7 20M20.3 5.2C16.2 4 8.8 9.8 4.3 20" fill="none" stroke="var(--xbox-badge)" strokeWidth="2.35" />
+                </svg>
+                XBOX
+              </span>
               <span>{gameTitle}</span>
             </p>
           </section>
@@ -270,7 +298,23 @@ export function ConsoleHome() {
               {launchMessage && <p className={styles.launchMessage} role="status">{launchMessage}</p>}
             </div>
 
-            <button type="button" className={styles.offer} data-console-action onClick={() => openPanel("product", gameTitle)}>
+            <aside className={styles.gameInfo} aria-label="Game rating and details">
+              <a className={styles.rating} href="https://www.esrb.org/" target="_blank" rel="noopener noreferrer"
+                aria-label="ESRB Mature 17+ rating details (opens in a new tab)" data-console-action>
+                <Image src={basePath + "/assets/esrb-mature.png"} alt="ESRB Mature 17+" width={108} height={162} unoptimized />
+                <div>
+                  <p>Blood and Gore, Intense Violence, Mature Humor, Nudity, Strong Language, Strong Sexual Content, Use of Drugs and Alcohol</p>
+                  <p>In-Game Purchases</p>
+                </div>
+              </a>
+              <dl>
+                <div><dt>Release Date</dt><dd>November 18, 2026</dd></div>
+                <div><dt>Developer</dt><dd>Rockstar Games</dd></div>
+                <div><dt>Publisher</dt><dd>Rockstar Games</dd></div>
+              </dl>
+            </aside>
+
+            <button type="button" className={styles.offer} data-console-action onClick={() => openPanel("preorder", "Available for Pre-order")}>
               <span className={styles.offerHeader}>Available for Order <ArrowUpRight size={15} aria-hidden="true" /></span>
               <span className={styles.cover} aria-hidden="true" />
               <EditionPrices />
@@ -279,14 +323,47 @@ export function ConsoleHome() {
 
         </>
       ) : (
-        <h1 className={styles.empty}>No media to display.</h1>
+        <MediaGallery />
       )}
 
-      <dialog ref={dialog} className={styles.dialog} aria-labelledby="dashboard-panel" onClose={() => setPanel(null)}>
-        <button type="button" className={styles.iconButton + " " + styles.close} aria-label="Close panel" onClick={() => dialog.current?.close()}>
-          <X aria-hidden="true" />
-        </button>
-        <h2 id="dashboard-panel">{panel?.title}</h2>
+      <dialog
+        ref={dialog}
+        className={showingPreorder ? preorderStyles.dialog : styles.dialog}
+        aria-labelledby="dashboard-panel"
+        onClose={(event) => {
+          if (event.currentTarget === event.target) setPanel(null);
+        }}
+        onCancel={showingPreorder ? (event) => {
+          event.preventDefault();
+          closePreorder();
+        } : undefined}
+        onPointerDown={showingPreorder ? (event) => {
+          pressedBackdrop.current = clickedBackdrop(event);
+        } : undefined}
+        onClick={showingPreorder ? (event) => {
+          if (pressedBackdrop.current && clickedBackdrop(event)) closePreorder();
+          pressedBackdrop.current = false;
+        } : undefined}
+        onKeyDown={showingPreorder ? (event) => {
+          if (event.key !== "Tab" || (event.target as HTMLElement).closest("dialog") !== event.currentTarget) return;
+          const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("button, a[href]"))
+            .filter((control) => control.getClientRects().length);
+          const first = controls[0];
+          const last = controls[controls.length - 1];
+          if (event.shiftKey ? event.target === first : event.target === last) {
+            event.preventDefault();
+            (event.shiftKey ? last : first).focus();
+          }
+        } : undefined}
+      >
+        {showingPreorder ? <PreorderPreview title={panel.title} onClose={closePreorder} /> : (
+          <>
+            <button type="button" className={styles.iconButton + " " + styles.close} aria-label="Close panel" onClick={() => dialog.current?.close()}>
+              <X aria-hidden="true" />
+            </button>
+            <h2 id="dashboard-panel">{panel?.title}</h2>
+          </>
+        )}
         {panel?.view === "search" && (
           <form className={styles.panelStack} onSubmit={(event) => {
             event.preventDefault();
@@ -332,9 +409,6 @@ export function ConsoleHome() {
             ) : (
               <>
                 <p>Guest User</p>
-                {mode === "local-demo" && (
-                  <p className={styles.launchMessage}>Account data stays in this browser until cloud services are configured.</p>
-                )}
                 {syncError && <p className={styles.launchMessage} role="alert">{syncError}</p>}
                 <button type="button" className={styles.secondary} onClick={() => setAccountDialogView("sign-in")}>Sign In</button>
                 <button type="button" className={styles.secondary} onClick={() => setAccountDialogView("register")}>Create Account</button>

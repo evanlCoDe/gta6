@@ -269,13 +269,90 @@
   letter-spacing: 0.06em;
 }
 
+.xbox {
+  --xbox-badge: #cdf6a0;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.22rem;
+  background: var(--xbox-badge);
+  letter-spacing: 0;
+}
+
+.xbox svg {
+  width: 1.24em;
+  height: 1.24em;
+}
+
 .stage {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: end;
   gap: 1.25rem;
   margin-bottom: max(clamp(3.75rem, 5.25vw, 5rem), env(safe-area-inset-bottom));
   padding: clamp(1.25rem, 5vh, 4rem) var(--gutter) clamp(0.8rem, 4vh, 2.8rem);
+}
+
+.gameInfo {
+  width: clamp(11rem, 21vw, 20rem);
+  max-width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #fff1ff32;
+  border-radius: 1.2rem;
+  background: linear-gradient(145deg, #291925e8, #241c2bd6);
+  box-shadow: 0 18px 48px #20112152;
+  backdrop-filter: blur(13px);
+  color: var(--secondary-ink);
+  font-size: clamp(0.72rem, 0.9vw, 0.85rem);
+  line-height: 1.4;
+}
+
+.rating {
+  display: flex;
+  align-items: start;
+  gap: 0.65rem;
+  padding: 0.6rem;
+  border-radius: 0.65rem;
+  background: #ffffff0d;
+  color: inherit;
+  text-decoration: none;
+}
+
+.rating:hover {
+  background: #ffffff1f;
+}
+
+.rating img {
+  width: 2.25rem;
+  height: auto;
+}
+
+.rating p,
+.gameInfo dd {
+  margin: 0;
+}
+
+.rating p + p {
+  margin-top: 0.5rem;
+}
+
+.gameInfo dl {
+  margin: 0.45rem 0 0;
+}
+
+.gameInfo dl div {
+  display: grid;
+  grid-template-columns: minmax(5rem, 0.8fr) 1.2fr;
+  gap: 0.35rem;
+  padding: 0.42rem 0;
+}
+
+.gameInfo dl div + div {
+  border-top: 1px solid var(--line);
+}
+
+.gameInfo dt {
+  font-weight: 700;
 }
 
 .details {
@@ -436,17 +513,6 @@
   padding-top: 0.32rem;
 }
 
-.empty {
-  grid-row: 2 / -1;
-  display: grid;
-  place-items: center;
-  padding: 1.5rem;
-  font-size: clamp(1.1rem, 2vw, 1.7rem);
-  font-weight: 500;
-  text-align: center;
-  text-shadow: 0 2px 14px #180f20, 0 1px 4px #180f20;
-}
-
 .dialog {
   width: min(33rem, calc(100% - 2rem));
   max-height: calc(100dvh - 2rem);
@@ -570,6 +636,10 @@
     grid-template-columns: 3.8rem 1fr;
     align-items: center;
     gap: 0.42rem 0.58rem;
+  }
+
+  .gameInfo {
+    width: min(20rem, 100%);
   }
 
   .offerHeader,

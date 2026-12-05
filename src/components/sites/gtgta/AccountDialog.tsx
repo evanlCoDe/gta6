@@ -10,6 +10,7 @@ const noticeSound = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/assets/ui/confir
 export type AccountDialogView = "sign-in" | "register" | "forgot";
 
 type AccountNoticeProps = {
+  hidden?: boolean;
   onOpen: (view: AccountDialogView) => void;
 };
 
@@ -31,7 +32,7 @@ function passwordIsStrong(password: string) {
   return passwordIssues(password).every(Boolean);
 }
 
-export function AccountNotice({ onOpen }: AccountNoticeProps) {
+export function AccountNotice({ hidden, onOpen }: AccountNoticeProps) {
   const { mode, ready, user } = useAccount();
   const [dismissed, setDismissed] = useState(() => {
     try {
@@ -57,7 +58,7 @@ export function AccountNotice({ onOpen }: AccountNoticeProps) {
     }
   }
 
-  if (!ready || dismissed || user) return null;
+  if (hidden || !ready || dismissed || user) return null;
 
   return (
     <aside className={styles.notice} aria-labelledby="account-notice-title">
