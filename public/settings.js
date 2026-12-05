@@ -52,7 +52,6 @@ const advancedSettings = (() => {
   function volume(sceneName) {
     const master = (saved['master-volume'] ?? 10) / 10;
     if (sceneName === 'ui') return master * (saved['Audio/Volume/UI'] ?? 10) / 10;
-    if (sceneName === 'presents') return saved['mute-licensed-music'] ? 0 : master * (saved['music-volume'] ?? 10) / 10;
     return master;
   }
   function read(values) {

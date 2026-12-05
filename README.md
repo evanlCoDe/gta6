@@ -1,15 +1,10 @@
-# GTA 6 Rickroll
+# GTA 6 Free Trial
 
-A pixel-faithful Next.js clone of <https://grandtheftgta.com/>, the cinematic
-"reverse-engineered browser port" launch experience for **Grand Theft GTA**.
+An unofficial fan-made website that plays the existing launch cinematics and
+opens **GTA 6 Free Trial**, the original Godot sandbox, in the same page.
 
-The original is a static HTML/CSS/JavaScript app. This project preserves its
-markup, stylesheets, artwork, fonts, video renditions, audio cues, and browser
-behavior, while wrapping the document shell in Next.js App Router components.
-
-> This is an unaffiliated fan-port recreation. Grand Theft Auto names, logos,
-> artwork, and footage belong to Rockstar Games, Take-Two Interactive, or their
-> licensors. Do not use it for impersonation or commercial redistribution.
+Grand Theft Auto names, logos, artwork, and footage belong to Rockstar Games,
+Take-Two Interactive, or their licensors. This experience is unaffiliated.
 
 ## GitHub Pages
 
@@ -25,12 +20,16 @@ npm run dev        # http://localhost:3000
 Open `/play/?preview=tablet` to see the iPad buttons in a desktop browser,
 or `/play/?preview=phone` to see the phone notice.
 
-Production:
+Production server:
 
 ```bash
 npm run build
 npm start          # http://localhost:3000
 ```
+
+To preview the GitHub Pages build under its production subpath, run
+`GITHUB_PAGES=true NEXT_PUBLIC_BASE_PATH=/gta6 npm run build -- --webpack`
+and serve `out/` mounted at `/gta6/`.
 
 Canonical and Open Graph URLs use your own origin. It defaults to
 `http://localhost:3000`; set `NEXT_PUBLIC_SITE_URL` before building when
@@ -58,8 +57,8 @@ browser experience:
 2. **Studio intro** — Play GTGTA plays the GTA load-in video.
 3. **Setup and legal notices** — configure navigation, text, subtitles, brightness, and advanced settings.
 4. **Opening cinematic** — after one minute of playback, hold Enter for three seconds to skip.
-5. **Resumed loading** — progress picks up where it left off and finishes faster. Select Continue when loading completes.
-6. **Rickroll** — the video plays after Continue.
+5. **Resumed loading** — the same loading screen waits for the game, which starts initializing when you press Start. Select Continue when GTA 6 Free Trial is ready.
+6. **GTA 6 Free Trial** — the already initialized game fills the page. Use its own Play Sandbox or Continue saved game control to enter the world. The pointer locks on a gameplay click where supported. Use the game's fullscreen control. The trial timer continues to count down and closes the game when time runs out.
 
 Phones can browse the console home. Selecting Play on a phone shows a message
 directing visitors to Windows, Mac, iPad, or Linux.
@@ -70,6 +69,21 @@ The fan-made simulation trial starts on the first Play selection and lasts five
 hours. Its remaining time persists across refreshes and counts down in the game,
 including in background tabs. It pauses and hides on the console home screen,
 then resumes when the game is opened again.
+
+## Synchronize a Godot update
+
+Export GTA 6 Free Trial to its usual `build/web/` folder, then run
+`npm run sync-game` in this repository. For a different export path, run
+`npm run sync-game -- "/path/to/build/web"`. The command copies the entire
+export into `public/game/` and generates the embedded shell beside the
+standalone `index.html`. If a later export changes the shell's integration hooks,
+the command reports the changed hook and keeps the previous copy.
+
+Git tracks the large game package and its compressed copy with Git LFS. Install
+Git LFS before checking out or publishing an updated game build. The Pages
+workflow fetches the LFS objects before building the static artifact. The
+single-threaded export runs on localhost and on HTTPS with no cross-origin
+isolation headers. Serve `.wasm` as `application/wasm`.
 
 ## Accounts and cloud saves
 
@@ -135,7 +149,7 @@ shell editable in React.
 
 ## Assets
 
-The edited intro, opening, and Rickroll videos are included in
+The edited intro and opening videos are included in
 `public/assets/` in two resolutions. The loading and cover screens use the
 included artwork when their optional animations are unavailable.
 

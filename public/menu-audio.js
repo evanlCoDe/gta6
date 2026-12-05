@@ -15,7 +15,7 @@ const menuAudio = (() => {
     if (context && context.state !== 'closed') context.suspend().catch(() => {});
     for (const audio of audioElements.values()) audio.pause();
   }
-  document.addEventListener('gtgta:free-trial-expired', stopForExpiredTrial);
+  window.addEventListener('gtgta:free-trial-expired', stopForExpiredTrial);
 
   function syncVolume() {
     const volume = sound ? advancedSettings.volume('ui') : 0;

@@ -7,3 +7,7 @@
 # Batch files must always use CRLF
 *.bat text eol=crlf
 *.cmd text eol=crlf
+
+# Keep large Godot packages available to the Pages build.
+public/game/*.pck filter=lfs diff=lfs merge=lfs -text
+public/game/*.pck.gz filter=lfs diff=lfs merge=lfs -text

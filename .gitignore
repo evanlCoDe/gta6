@@ -55,5 +55,4 @@ public/assets/*.mp4
 !public/assets/studio-720.mp4
 !public/assets/opening.mp4
 !public/assets/opening-720.mp4
-!public/assets/rickroll.mp4
-!public/assets/rickroll-720.mp4
+public/.game-sync-*/

@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GTA 6 Free Trial</title>
+  <meta name="description" content="GTA 6 Free Trial is an unofficial fan-made sandbox.">
+  <link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+  <style>
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #142320; }
+    canvas { display: block; width: 100%; height: 100%; outline: none; }
+    #loading, #intro {
+      position: absolute; inset: 0; color: #f5ebd3; background: #142320;
+      font: 16px system-ui, sans-serif;
+    }
+    #loading {
+      display: grid; align-content: end; justify-items: start; gap: 0.8rem;
+      padding: clamp(1.5rem, 6vw, 5.5rem);
+      background: linear-gradient(0deg, #0b1815 7%, #101f1bd9 33%, #14232026 84%),
+        #142320 url("intro.webp") center / cover;
+    }
+    #loading[hidden], #intro[hidden] { display: none; }
+    #loading.report { align-content: safe center; overflow: auto; }
+    #loading.report h1 { font-size: clamp(2.8rem, 7vw, 5rem); }
+    h1 { margin: 0; font: clamp(3.2rem, 9vw, 7rem)/0.95 Georgia, serif; }
+    p { max-width: 42rem; margin: 0; white-space: pre-line; }
+    progress { width: min(19rem, 75vw); accent-color: #90b6a1; }
+    #intro { z-index: 1; background: #0b1815; }
+    #intro video { width: 100%; height: 100%; object-fit: contain; }
+    #skip-intro {
+      position: absolute; right: clamp(1rem, 4vw, 3rem); bottom: clamp(1rem, 4vw, 3rem);
+      padding: 0.7rem 1.15rem; border: 1px solid #90b6a1; border-radius: 0.4rem;
+      background: #142320e8; color: #fff2d4; font: inherit; cursor: pointer;
+    }
+    #skip-intro:focus-visible { outline: 2px solid #fff2d4; outline-offset: 4px; }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" tabindex="0" aria-label="GTA 6 Free Trial game"></canvas>
+  <main id="loading" aria-live="polite">
+    <h1>GTA 6 Free Trial</h1>
+    <p>Unofficial fan-made game</p>
+    <p id="status">Loading Tidewater District…</p>
+    <progress aria-label="Loading game"></progress>
+  </main>
+  <section id="intro" aria-label="GTA 6 Free Trial introduction" hidden>
+    <video id="intro-video" muted playsinline preload="none" poster="intro.webp" aria-label="A flyover of Tidewater District and North Quay"></video>
+    <button id="skip-intro" type="button">Skip intro</button>
+  </section>
+  <script src="../stillwater-embed.js"></script>
+  <script src="index.js"></script>
+  <script>
+    const canvas = document.getElementById("canvas");
+    const loading = document.getElementById("loading");
+    const status = document.getElementById("status");
+    const progress = loading.querySelector("progress");
+    const intro = document.getElementById("intro");
+    const video = document.getElementById("intro-video");
+    const skipIntro = document.getElementById("skip-intro");
+    const params = new URLSearchParams(location.search);
+    const diagnostic = ["benchmark", "playtest", "showcase"].some(name => params.has(name));
+    const localVoice = location.origin === "http://127.0.0.1:8060";
+    const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":127400084,"index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4};
+    const pixelCaps = [660000, 930000, 1300000, 2150000, 3150000];
+    let preset = 2;
+    let resolutionFactor = 1;
+    let slowSamples = 0;
+    let fastSamples = 0;
+    let ready = false;
+    let introTimeout = 0;
+    let introRun = 0;
+
+    function finishIntro() {
+      if (intro.hidden) return;
+      introRun++;
+      clearTimeout(introTimeout);
+      intro.hidden = true;
+      video.pause();
+      if (ready && stillwaterEmbed.active) canvas.focus({preventScroll: true});
+    }
+
+    function playIntro() {
+      if (!intro.hidden) return;
+      const run = ++introRun;
+      intro.hidden = false;
+      skipIntro.focus({preventScroll: true});
+      if (!video.src) video.src = "intro.mp4";
+      if (video.readyState >= 1) video.currentTime = 0;
+      introTimeout = setTimeout(finishIntro, 14000);
+      video.play().catch(() => { if (run === introRun) finishIntro(); });
+    }
+
+    video.addEventListener("ended", finishIntro);
+    video.addEventListener("error", finishIntro);
+    skipIntro.addEventListener("click", finishIntro);
+    window.addEventListener("keydown", event => {
+      if (intro.hidden || event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      finishIntro();
+    }, {capture: true});
+
+    function resizeCanvas() {
+      const {clientWidth: width, clientHeight: height} = canvas;
+      // Keep the Retina display from multiplying the WebGL fill rate by four.
+      const scale = Math.min(devicePixelRatio, Math.sqrt(pixelCaps[preset] / Math.max(1, width * height))) * resolutionFactor;
+      const backingWidth = Math.max(1, Math.round(width * scale));
+      const backingHeight = Math.max(1, Math.round(height * scale));
+      if (canvas.width !== backingWidth) canvas.width = backingWidth;
+      if (canvas.height !== backingHeight) canvas.height = backingHeight;
+    }
+
+    let townAudio = null;
+    let currentSpeech = null;
+    const voiceEvents = [];
+    const voiceTest = params.get("playtest") === "npcs";
+    if (voiceTest) window.stillwaterVoiceEvents = voiceEvents;
+    const frameSamples = new Uint8Array(256);
+
+    function unlockTownAudio() {
+      const Context = window.AudioContext || window.webkitAudioContext;
+      if (!Context) return;
+      if (!townAudio) townAudio = new Context();
+      if (townAudio.state === "suspended") townAudio.resume().catch(() => {});
+    }
+
+    function voiceEvent(line, label) {
+      if (!voiceTest) return;
+      voiceEvents.push({token: line.token, label, mode: line.mode, voice: line.voice,
+        duration: line.duration, panning: line.position});
+      if (voiceEvents.length > 36) voiceEvents.shift();
+    }
+
+    function setVoicePosition(line, x, y, z, gain) {
+      line.position = [x, y, z];
+      if (line.panner) {
+        const now = townAudio.currentTime;
+        line.panner.positionX.setTargetAtTime(x, now, 0.065);
+        line.panner.positionY.setTargetAtTime(y, now, 0.065);
+        line.panner.positionZ.setTargetAtTime(z, now, 0.065);
+        line.gain.gain.setTargetAtTime(gain * 0.81, now, 0.052);
+      }
+    }
+
+    function finishVoice(line) {
+      if (!line || line.state === 3) return;
+      line.state = 3;
+      voiceEvent(line, "end");
+    }
+
+    function stopVoice(token) {
+      const line = currentSpeech;
+      if (!line || line.token !== token) return;
+      currentSpeech = null;
+      line.abort.abort();
+      if (line.source) {
+        try { line.source.stop(); } catch {}
+        line.source.disconnect();
+        line.analyser.disconnect();
+        line.panner.disconnect();
+        line.gain.disconnect();
+      }
+      if (line.utterance) window.speechSynthesis.cancel();
+      finishVoice(line);
+    }
+
+    function browserVoice(line, text, rate, pitch, gain) {
+      if (currentSpeech !== line || !window.speechSynthesis || gain < 0.04) {
+        finishVoice(line);
+        return;
+      }
+      const voices = speechSynthesis.getVoices().filter(voice => voice.localService && /^en(-|$)/i.test(voice.lang));
+      if (!voices.length) {
+        finishVoice(line);
+        return;
+      }
+      const utterance = new SpeechSynthesisUtterance(text);
+      const [x, y, z] = line.position;
+      utterance.voice = voices[line.voice % voices.length];
+      utterance.rate = rate;
+      utterance.pitch = pitch;
+      utterance.volume = Math.min(0.84, gain * (1 - Math.min(0.82, Math.hypot(x,y,z)/17)));
+      utterance.onstart = () => {
+        line.mode = "local browser";
+        line.started = performance.now();
+        line.state = 2;
+        voiceEvent(line, "start");
+      };
+      utterance.onboundary = () => { line.boundary = performance.now(); };
+      utterance.onend = utterance.onerror = () => finishVoice(line);
+      line.utterance = utterance;
+      speechSynthesis.speak(utterance);
+    }
+
+    async function startTownVoice(token, text, voice, rate, pitch, gain, x, y, z) {
+      if (currentSpeech) stopVoice(currentSpeech.token);
+      const line = {token, voice, state: 1, mode: "loading", duration: text.split(/ +/).length/(2.81*rate)+0.30,
+        position: [x, y, z], abort: new AbortController()};
+      currentSpeech = line;
+      if (!townAudio || gain < 0.04 || !localVoice) {
+        browserVoice(line, text, rate, pitch, gain);
+        return;
+      }
+      try {
+        const response = await fetch("/npc-voice", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({text, voice, rate: Math.round(178*rate)}),
+          signal: line.abort.signal
+        });
+        if (response.status !== 200) throw new Error("Local synthesis unavailable");
+        const clip = await townAudio.decodeAudioData(await response.arrayBuffer());
+        if (line !== currentSpeech) return;
+        const source = townAudio.createBufferSource();
+        const analyser = townAudio.createAnalyser();
+        const panner = townAudio.createPanner();
+        const level = townAudio.createGain();
+        analyser.fftSize = frameSamples.length;
+        panner.panningModel = "HRTF";
+        panner.distanceModel = "inverse";
+        panner.refDistance = 2.1;
+        panner.maxDistance = 19;
+        panner.rolloffFactor = 1.25;
+        source.buffer = clip;
+        source.playbackRate.value = pitch;
+        source.connect(analyser).connect(panner).connect(level).connect(townAudio.destination);
+        Object.assign(line,{source, analyser, panner, gain: level, mode: "spatial", duration: clip.duration/pitch});
+        setVoicePosition(line, ...line.position, gain);
+        source.onended = () => finishVoice(line);
+        source.start();
+        line.state = 2;
+        voiceEvent(line, "start");
+      } catch (error) {
+        if (error.name !== "AbortError") browserVoice(line, text, rate, pitch, gain);
+      }
+    }
+
+    function sampleTownVoice(token, x, y, z, gain) {
+      const line = currentSpeech;
+      if (!line || line.token !== token) return "{}";
+      setVoicePosition(line, x, y, z, gain);
+      let energy = 0;
+      if (line.state === 2 && line.analyser) {
+        line.analyser.getByteTimeDomainData(frameSamples);
+        let squareSum = 0;
+        for (let i = 0; i < frameSamples.length; i += 2) squareSum += ((frameSamples[i] - 128)/128)**2;
+        energy = Math.min(1, Math.sqrt(squareSum/(frameSamples.length/2))*5.5);
+      } else if (line.state === 2 && line.boundary) {
+        energy = Math.max(0, 1 - (performance.now() - line.boundary)/260);
+      }
+      return JSON.stringify({state: line.state, mode: line.mode, duration: line.duration, energy});
+    }
+
+    window.addEventListener("pointerdown", unlockTownAudio, {capture: true, passive: true});
+
+    window.stillwater = {
+      requestCapture() {
+        canvas.focus({preventScroll: true});
+        try { canvas.requestPointerLock?.()?.catch(() => {}); }
+        catch {}
+      },
+      pointerCaptured() {
+        return document.pointerLockElement === canvas;
+      },
+      inputMode(mode, overlay = "") {
+        canvas.dataset.inputMode = mode;
+        canvas.dataset.overlay = overlay;
+      },
+      ready() {
+        ready = true;
+        loading.hidden = true;
+        stillwaterEmbed.ready();({preventScroll: true});
+      },
+      playIntro,
+      setRenderQuality(value) {
+        preset = value;
+        resolutionFactor = 1;
+        slowSamples = fastSamples = 0;
+        resizeCanvas();
+      },
+      adjustResolution(fps) {
+        if (preset === 4 || document.hidden) return;
+        slowSamples = fps < 50 ? slowSamples + 1 : 0;
+        fastSamples = fps > 58 ? fastSamples + 1 : 0;
+        if (slowSamples >= 2 || fastSamples >= 4) {
+          const factor = Math.max(0.70, Math.min(1, resolutionFactor + (slowSamples ? -0.08 : 0.04)));
+          slowSamples = fastSamples = 0;
+          if (factor !== resolutionFactor) {
+            resolutionFactor = factor;
+            resizeCanvas();
+          }
+        }
+      },
+      speak(text, character, volume) {
+        if (!window.speechSynthesis || speechSynthesis.speaking || volume < 0.12) return;
+        const line = new SpeechSynthesisUtterance(text);
+        const voices = speechSynthesis.getVoices().filter(voice => voice.localService && /^en(-|$)/i.test(voice.lang));
+        if (!voices.length) return;
+        line.voice = voices[character % voices.length];
+        line.rate = [0.91, 1, 1.07, 0.96][character];
+        line.pitch = [0.94, 1.01, 0.87, 1.12][character];
+        line.volume = volume;
+        speechSynthesis.speak(line);
+      },
+      npcSpeak: startTownVoice,
+      npcVoiceSample: sampleTownVoice,
+      endNpcSpeech: stopVoice,
+      pauseNpcSpeech(isPaused) {
+        if (townAudio) (isPaused ? townAudio.suspend() : townAudio.resume()).catch(() => {});
+        if (currentSpeech?.utterance) {
+          if (isPaused) speechSynthesis.pause();
+          else speechSynthesis.resume();
+        }
+      },
+      npcSample(sample) { window.stillwaterNpcSample = JSON.parse(sample); },
+      actionSample(sample) {
+        window.stillwaterActionSample = JSON.parse(sample);
+      },
+      retailSample(sample) { window.stillwaterRetailSample = JSON.parse(sample); },
+      sandboxSample(sample) { window.stillwaterSandboxSample = JSON.parse(sample); },
+      showcaseReady(scene) { canvas.dataset.showcaseReady = scene; },
+      benchmarkSample(scene, fps, p95) {
+        (window.stillwaterBenchmarks ??= []).push({scene, fps, p95});
+      },
+      benchmarkComplete(preset, results) {
+        showStatus(preset + " benchmark\n\n" + results + "\n\nReload the game URL without the benchmark query to play.");
+      },
+      read(key) {
+        try { return localStorage.getItem("stillwater." + key); }
+        catch { return null; }
+      },
+      write(key, value) {
+        try { localStorage.setItem("stillwater." + key, value); return true; }
+        catch { return false; }
+      },
+    };
+
+    function showStatus(message) {
+      finishIntro();
+      loading.hidden = false;
+      loading.classList.add("report");
+      progress.hidden = true;
+      status.textContent = message;
+      stillwaterEmbed.error(message);
+    }
+
+    canvas.addEventListener("contextmenu", event => event.preventDefault());
+    canvas.addEventListener("keydown", event => {
+      if (event.code === "Tab") event.preventDefault();
+    });
+    window.addEventListener("resize", resizeCanvas);
+    document.addEventListener("fullscreenchange", resizeCanvas);
+    canvas.addEventListener("webglcontextlost", () => {
+      showStatus("The graphics context was lost. Reload the page to return to GTA 6 Free Trial.");
+    });
+    resizeCanvas();
+
+    if (typeof Engine === "undefined") {
+      showStatus("Could not load the GTA 6 Free Trial engine. Check the local server and reload.");
+    } else if (!Engine.isWebGLAvailable(2)) {
+      showStatus("GTA 6 Free Trial needs WebGL 2. Check that graphics acceleration is enabled in Chrome.");
+    } else {
+      const showcase = params.get("showcase");
+      const args = params.has("benchmark") ? ["--", "--benchmark"] :
+        params.get("playtest") === "actions" ? ["--", "--action-playtest"] :
+        params.get("playtest") === "retail" ? ["--", "--retail-playtest"] :
+        params.get("playtest") === "sandbox" ? ["--", "--sandbox-playtest"] :
+        params.get("playtest") === "npcs" ? ["--", "--npc-playtest"] :
+        ["curb", "resident", "cabin", "bus", "rain", "night", "station", "warehouse-entry", "warehouse", "superstore", "equipment", "elevator", "warehouse-cart", "action-punch",
+          "coast-lawn", "coast-street", "coast-drive", "coast-wheel", "coast-shop", "coast-window", "coast-phone", "coast-object", "coast-hud", "coast-pier", "coast-dive", "coast-talk"].includes(showcase) ? ["--", "--showcase", showcase] : [];
+      if (args.length && /^[0-4]$/.test(params.get("quality"))) args.push("--quality", params.get("quality"));
+      if (params.get("benchmark") === "driving") args.push("--driving-only");
+      if (!stillwaterEmbed.embedded && !diagnostic && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        try {
+          if (!sessionStorage.getItem("stillwater.intro")) {
+            sessionStorage.setItem("stillwater.intro", "1");
+            playIntro();
+          }
+        } catch {}
+      }
+      const engine = new Engine(config);
+      stillwaterEmbed.attach(window.stillwater, engine);
+      engine.startGame({
+        canvas, args,
+        onProgress(current, total) {
+          stillwaterEmbed.progress(current, total);
+          if (total > 0) {
+            progress.max = total;
+            progress.value = current;
+          }
+          if (current === total && total > 0) status.textContent = "Preparing the town…";
+        },
+      }).catch(error => showStatus("Could not start GTA 6 Free Trial. " + error.message));
+    }
+  </script>
+</body>
+</html>
+

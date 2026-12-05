@@ -71,11 +71,11 @@ const termsCopy = [
    <p>The browser version may contain bugs. By selecting Confirm, you certify that you lawfully own a copy of Grand Theft Auto VI and agree to these Terms of Use.</p>`,
   '<p>Confirm your selections to begin.</p>'
 ];
-const scenes = { studio: 'studio', prologue: 'opening', presents: 'rickroll' };
+const scenes = { studio: 'studio', prologue: 'opening' };
 const standardWidths = [1280, 1920, 3840];
 const openingWidths = [1280, 1920, 2560, 3840];
 const widthSuffix = {1280:'-720', 1920:'', 2560:'-1440', 3840:'-2160'};
-const maxPlayableWidth = {studio:3840, title:3840, opening:1920, rickroll:1920};
+const maxPlayableWidth = {studio:3840, title:3840, opening:1920};
 const clipVersions = {studio:'?cut=centered', opening:'?cut=full-width'};
 function mediaPath(clip,width) {
   return runtimeRoot + 'assets/' + clip + widthSuffix[width] + '.mp4' + (clipVersions[clip] || '');
@@ -136,10 +136,11 @@ const readyToStartPercent = 36;
 let loadingStartedAt = 0;
 let savedLoadingPercent = 0;
 let returningFromIntro = false;
-const revealBuffer = document.createElement('video');
-revealBuffer.preload = 'auto';
-revealBuffer.crossOrigin = 'anonymous';
-let revealRetryAt = 0;
+const stillwater = byId('stillwater');
+let playableFrame;
+let gameReady = false;
+let gamePercent = 0;
+let gameError = '';
 const skipDelay = 60;
 const skipHoldMs = 3000;
 film.insertAdjacentHTML('afterend', `
@@ -186,6 +187,7 @@ async function finishIntro() {
       new Promise(resolve => setTimeout(resolve, duration + 100))
     ]);
   }
+  if (scene === 'expired') return;
   film.pause();
   beginLoading(true);
   if (!reducedMotion.matches) {
@@ -301,9 +303,9 @@ function showScene(name) {
   window.dispatchEvent(new CustomEvent('gtgta:game-progress', {
     detail: {scene:name,loadingPercent:name === 'loading' ? savedProgress : 0}
   }));
-  if (name === 'presents') {
+  if (name === 'gameplay') {
     window.dispatchEvent(new CustomEvent('gtgta:achievement-unlocked', {
-      detail: {id:'reached-rickroll'}
+      detail: {id:'started-stillwater'}
     }));
   }
   syncFullscreenControl();
@@ -471,7 +473,6 @@ function storeSettings() {
 window.addEventListener('gtgta:advanced-settings-changed', storeSettings);
 function startPrologue() {
   storeSettings();
-  revealBuffer.src = rendition('rickroll');
   playScene('prologue');
 }
 function syncLegalReview() {
@@ -634,7 +635,7 @@ function playScene(name, startTime = 0) {
   film.currentTime = startTime;
   film.muted = !sound;
   film.volume = advancedSettings.volume(name);
-  film.setAttribute('aria-label', { studio: 'Studio introduction', prologue: 'Vice City opening scene', presents: 'Rickroll video' }[name]);
+  film.setAttribute('aria-label', { studio: 'Studio introduction', prologue: 'Vice City opening scene' }[name]);
   attemptPlay(ticket);
 }
 function renderTransport() {
@@ -687,14 +688,25 @@ titleMovie.addEventListener('stalled', () => {
 reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) finishTitle(true); });
 
 function action(name) {
-  if (portraitDevice.matches) return;
+  if (scene === 'gameplay' || scene === 'expired' || window.__gtgtaTrialExpired || portraitDevice.matches) return;
   if (scene === 'settings') { advancedSettings.act(name); return; }
   if (name === 'start') {
     if (scene === 'loading' && downloadReady) {
       if (!soundChosen) chooseSound(true);
       menuAudio.play('confirm');
-      if (downloadHud.hasAttribute('data-resuming')) playScene('presents');
-      else startTitle();
+      if (downloadHud.hasAttribute('data-resuming')) {
+        if (gameError) {
+          playableFrame?.remove();
+          playableFrame = undefined;
+          startGamePreload();
+          beginLoading(true);
+        } else {
+          revealGame();
+        }
+      } else {
+        startGamePreload();
+        startTitle();
+      }
       return;
     }
     if (scene === 'cover') {
@@ -774,7 +786,7 @@ function scrollNotice(pixels) {
   if (panel) panel.scrollTop += pixels;
 }
 function controllerCommand(input, heldBy = null) {
-  if (portraitDevice.matches || pressPending) return;
+  if (scene === 'gameplay' || scene === 'expired' || portraitDevice.matches || pressPending) return;
   if (scene === 'settings') {
     const cmd = {select:'continue',back:'back',up:'previousRow',down:'nextRow',left:'decrease',right:'increase',
       square:'restoreSetting',triangle:'restoreTab',previousTab:'prevTab',nextTab:'nextTab',rightStick:'previewPause'}[input];
@@ -798,7 +810,7 @@ frame.addEventListener('click', event => {
 });
 for (const type of ['click', 'keydown']) {
   document.addEventListener(type, event => {
-    if (scene === 'boot' || !event.isTrusted || portraitDevice.matches || (soundChosen && !sound)) return;
+    if (['boot','gameplay','expired'].includes(scene) || !event.isTrusted || portraitDevice.matches || (soundChosen && !sound)) return;
     menuAudio.unlock();
     if (scene === 'loading' && !downloadArt.hidden && downloadArt.muted &&
         (type === 'click' || keyboardBindings.command(event) !== 'sound')) playDownloadArt();
@@ -866,7 +878,7 @@ window.addEventListener('pagehide', () => {
   pauseBackgroundVideos();
 });
 document.addEventListener('keydown', event => {
-  if (scene === 'boot' || portraitDevice.matches || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+  if (['boot','gameplay','expired'].includes(scene) || portraitDevice.matches || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
   if (scene === 'prologue' && event.key === 'Enter' && cinematicSkip.classList.contains('available')) {
     event.preventDefault();
     if (!event.repeat && skipStartedAt === undefined) {
@@ -945,7 +957,7 @@ async function connectVideoWorker() {
 }
 async function warmUpcomingVideos() {
   if (scene !== 'loading' || portraitDevice.matches) return;
-  const clips = reducedMotion.matches ? ['studio','opening','rickroll'] : ['title','studio','opening','rickroll'];
+  const clips = reducedMotion.matches ? ['studio','opening'] : ['title','studio','opening'];
   const urls = clips.map(rendition);
   const plan = urls.join(' ');
   if (plan === warmPlan) return;
@@ -1003,6 +1015,80 @@ downloadArt.addEventListener('error', () => {
 });
 reducedMotion.addEventListener('change', playDownloadArt);
 reducedMotion.addEventListener('change', warmUpcomingVideos);
+function startGamePreload() {
+  if (playableFrame || window.__gtgtaTrialExpired) return;
+  gameReady = false;
+  gamePercent = 0;
+  gameError = '';
+  const iframe = document.createElement('iframe');
+  iframe.title = 'GTA 6 Free Trial game';
+  iframe.tabIndex = -1;
+  iframe.inert = true;
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.allow = 'autoplay; fullscreen';
+  iframe.allowFullscreen = true;
+  iframe.src = new URL('game/embedded.html', runtimeRoot).href;
+  playableFrame = iframe;
+  iframe.addEventListener('load', () => {
+    if (playableFrame !== iframe || iframe.contentWindow?.stillwaterEmbed) return;
+    gameError = 'Could not load the GTA 6 Free Trial web export.';
+    refreshGameLoading();
+  });
+  stillwater.prepend(iframe);
+}
+
+function refreshGameLoading() {
+  if (scene !== 'loading' || !returningFromIntro) return;
+  clearTimeout(loadingTimer);
+  tickLoading();
+}
+
+window.addEventListener('message', event => {
+  if (event.origin !== location.origin || event.source !== playableFrame?.contentWindow ||
+      event.data?.channel !== 'stillwater-embed') return;
+  const {type, current, total, message} = event.data;
+  if (type === 'progress' && total > 0) {
+    gamePercent = Math.max(gamePercent, Math.min(99, Math.floor(100 * current / total)));
+  } else if (type === 'ready') {
+    gameReady = true;
+    refreshGameLoading();
+  } else if (type === 'error') {
+    gameReady = false;
+    gameError = message;
+    downloadHud.removeAttribute('data-complete');
+    refreshGameLoading();
+  }
+});
+
+function revealGame() {
+  if (!gameReady || !playableFrame || window.__gtgtaTrialExpired) return;
+  film.pause();
+  showScene('gameplay');
+  stillwater.classList.add('active');
+  stillwater.removeAttribute('aria-hidden');
+  playableFrame.removeAttribute('aria-hidden');
+  playableFrame.inert = false;
+  playableFrame.tabIndex = 0;
+  playableFrame.focus({preventScroll:true});
+  playableFrame.contentWindow.postMessage({channel:'stillwater-host',type:'activate'}, location.origin);
+  announce('GTA 6 Free Trial. Unofficial fan-made game.');
+}
+
+window.addEventListener('gtgta:free-trial-expired', () => {
+  clearTimeout(loadingTimer);
+  generation++;
+  resetSkip();
+  if (playableFrame) {
+    playableFrame.contentWindow?.stillwaterEmbed?.stop();
+    playableFrame.remove();
+    playableFrame = undefined;
+  }
+  stillwater.classList.remove('active');
+  stillwater.setAttribute('aria-hidden','true');
+  if (rotateScreen.open) rotateScreen.close();
+  showScene('expired');
+});
+
 function beginLoading(resuming = false) {
   clearTimeout(loadingTimer);
   const ticket = generation;
@@ -1030,8 +1116,8 @@ function beginLoading(resuming = false) {
     if (ticket !== generation || scene !== 'loading' || portraitDevice.matches || loader.hasAttribute('data-complete')) return;
     const elapsed = (resuming ? downloadPercentAt[savedLoadingPercent] : 0) + Math.max(0, performance.now() - loadingStartedAt - (resuming ? 350 : 0)) * (resuming ? 4 : 1);
     const next = downloadPercentAt.findIndex(time => time > elapsed);
-    const revealReady = !resuming || revealBuffer.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
-    const percent = next < 0 ? (revealReady ? 100 : 99) : Math.max(0, next - 1);
+    const animationPercent = next < 0 ? 100 : Math.max(0, next - 1);
+    const percent = resuming ? Math.min(animationPercent, gameReady ? 100 : gamePercent) : animationPercent;
     const complete = percent === 100;
     progress.setAttribute('aria-valuenow', String(percent));
     progress.style.setProperty('--progress', percent / 100);
@@ -1042,7 +1128,9 @@ function beginLoading(resuming = false) {
     }
     readout.textContent = complete ? 'Loading Complete' : 'Loading (' + percent + '%)';
     const asset = downloadAssets[Math.min(downloadAssets.length - 1, Math.floor(percent / 100 * downloadAssets.length))];
-    if (detail.textContent !== asset) detail.textContent = asset;
+    const message = resuming ? gameError || (gameReady && complete ? 'GTA 6 Free Trial ready' :
+      gamePercent === 99 ? 'Preparing the town…' : 'Loading GTA 6 Free Trial…') : asset;
+    if (detail.textContent !== message) detail.textContent = message;
 
     if (complete) {
       downloadReady = true;
@@ -1052,9 +1140,13 @@ function beginLoading(resuming = false) {
       announce('Loading complete. Choose ' + startLabel + ' to continue.');
       return;
     }
-    if (resuming && revealBuffer.error && performance.now() >= revealRetryAt) {
-      revealRetryAt = performance.now() + 3000;
-      revealBuffer.load();
+    if (resuming && gameError) {
+      downloadReady = true;
+      loader.setAttribute('data-ready', '');
+      start.querySelector('.button-label').textContent = 'Retry';
+      start.hidden = false;
+      announce(gameError);
+      return;
     }
     if (!resuming && !downloadReady && percent >= readyToStartPercent) {
       downloadReady = true;
@@ -1062,7 +1154,7 @@ function beginLoading(resuming = false) {
       start.hidden = false;
       announce('Ready to start. Choose Start for the title screen.');
     }
-    const nextPercentAt = downloadPercentAt[percent + 1];
+    const nextPercentAt = downloadPercentAt[animationPercent + 1];
     loadingTimer = setTimeout(tick, next < 0 ? 200 : Math.max(16, Math.ceil((nextPercentAt - elapsed) / (resuming ? 4 : 1))));
   }
   tickLoading = tick;
@@ -1070,6 +1162,7 @@ function beginLoading(resuming = false) {
 }
 function syncOrientation() {
   syncSkip();
+  if (scene === 'gameplay' || scene === 'expired') return;
   if (portraitDevice.matches) {
     if (rotateScreen.open) return;
     rotatedAt = performance.now();
@@ -1160,6 +1253,7 @@ async function boot() {
       return;
     }
   }
+  if (window.__gtgtaTrialExpired || scene === 'expired') return;
   resize();
   applyPrefs();
   advancedSettings.bind();

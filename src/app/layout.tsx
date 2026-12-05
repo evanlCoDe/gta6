@@ -10,9 +10,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
   ),
-  title: "Grand Theft GTA",
+  title: "GTA 6 Free Trial",
   description:
-    "Welcome to Vice City. Grab a controller or set up your keyboard, turn up the sound, and launch Grand Theft GTA right in your browser.",
+    "Play GTA 6 Free Trial, an unofficial fan-made sandbox, in your browser.",
   authors: [{ name: "Aziz Bellily", url: "https://github.com/nigwyz" }],
   alternates: { canonical: homePath },
   manifest: `${basePath}/launch.webmanifest`,
@@ -33,11 +33,11 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    siteName: "Grand Theft GTA",
+    siteName: "GTA 6 Free Trial",
     url: homePath,
-    title: "Grand Theft GTA | Play in Your Browser",
+    title: "GTA 6 Free Trial | Play in Your Browser",
     description:
-      "Welcome to Vice City. Grab a controller or set up your keyboard, turn up the sound, and launch Grand Theft GTA right in your browser.",
+      "Play GTA 6 Free Trial, an unofficial fan-made sandbox, in your browser.",
     images: [
       {
         url: `${basePath}/assets/GTGTA-graph.png`,
@@ -50,9 +50,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Grand Theft GTA | Play in Your Browser",
+    title: "GTA 6 Free Trial | Play in Your Browser",
     description:
-      "Welcome to Vice City. Grab a controller or set up your keyboard, turn up the sound, and launch Grand Theft GTA right in your browser.",
+      "Play GTA 6 Free Trial, an unofficial fan-made sandbox, in your browser.",
     images: [
       {
         url: `${basePath}/assets/GTGTA-graph.png`,

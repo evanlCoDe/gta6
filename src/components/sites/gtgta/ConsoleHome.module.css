@@ -231,11 +231,6 @@
   background: #2d1b31 url(../../../../public/assets/cover.webp) center / cover no-repeat;
 }
 
-.tile[aria-pressed="true"] {
-  border-color: var(--accent);
-  box-shadow: inset 0 -3px 0 var(--accent), 0 0 0 2px #9bf3dc77;
-}
-
 .tile:hover {
   border-color: var(--ink);
 }
@@ -289,7 +284,7 @@
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: end;
   gap: 1.25rem;
-  margin-bottom: max(clamp(3.75rem, 5.25vw, 5rem), env(safe-area-inset-bottom));
+  margin-bottom: max(clamp(2.5rem, calc(5.25vw - 1.25rem), 3.75rem), env(safe-area-inset-bottom));
   padding: clamp(1.25rem, 5vh, 4rem) var(--gutter) clamp(0.8rem, 4vh, 2.8rem);
 }
 
@@ -626,6 +621,7 @@
   }
 
   .stage {
+  margin-bottom: max(clamp(3.75rem, 5.25vw, 5rem), env(safe-area-inset-bottom));
     align-content: end;
     grid-template-columns: minmax(0, 1fr);
     padding-top: clamp(5rem, 20vh, 11rem);

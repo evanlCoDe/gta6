@@ -33,6 +33,7 @@ export function LaunchExperience({ tablet }: { tablet: boolean }) {
             <div id="transport" role="status" hidden />
           </div>
         </div>
+        <div id="stillwater" aria-hidden="true" />
         <LoadingHud />
         <div
           className="sr-only"

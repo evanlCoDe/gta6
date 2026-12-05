@@ -18,6 +18,11 @@
   backdrop-filter: blur(8px);
 }
 
+:global(body:has(#stillwater.active)) .timer {
+  right: 50%;
+  translate: 50% 0;
+}
+
 .label {
   font-size: 0.72rem;
   font-weight: 600;
