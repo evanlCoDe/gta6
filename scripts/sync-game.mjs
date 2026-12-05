@@ -30,6 +30,7 @@ try {
     if ((await stat(join(copy, file))).size === 0) throw new Error("Empty export file " + file);
   }
   let html = await readFile(join(copy, "index.html"), "utf8");
+  html = replaceOnce(html, '    <p>Unofficial fan-made game</p>\n', "");
   html = replaceOnce(html, '<script src="index.js"></script>',
     '<script src="../stillwater-embed.js"></script>\n  <script src="index.js"></script>');
   html = replaceOnce(html, '"focusCanvas":true', '"focusCanvas":false');
