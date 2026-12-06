@@ -7,7 +7,7 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const homePath = `${basePath}/`;
 const previewTitle = "GTA 6 Free Trial";
 const previewDescription =
-  "Play a five-hour trial of an early GTA 6-inspired sandbox in your browser. No installation required.";
+  "Play a five-hour free trial of GTA 6 Raw Files Untextured sandbox in your browser. No Downloads required. Rockstar® Verified. PlayStation® Verified. ";
 
 export const metadata: Metadata = {
   metadataBase: new URL(
