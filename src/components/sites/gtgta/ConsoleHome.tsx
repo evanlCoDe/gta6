@@ -76,6 +76,7 @@ export function ConsoleHome() {
   const { mode, signOut, syncError, syncStatus, user } = useAccount();
   const shell = useRef<HTMLElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const compatibilityDialog = useRef<HTMLDialogElement>(null);
   const pressedBackdrop = useRef(false);
   const gameTile = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -185,14 +186,20 @@ export function ConsoleHome() {
     });
   }
 
-  function launchGame(event: ReactMouseEvent<HTMLAnchorElement>) {
+  function openCompatibility() {
+    setLaunchMessage("");
+    compatibilityDialog.current?.showModal();
+  }
+
+  function launchGame() {
     try {
       startFreeTrial();
-      setLaunchMessage("");
     } catch {
-      event.preventDefault();
       setLaunchMessage("The trial timer could not be saved. Enable browser storage and try again.");
+      return;
     }
+    compatibilityDialog.current?.close();
+    window.location.assign(playHref);
   }
 
   async function handleSignOut() {
@@ -288,14 +295,13 @@ export function ConsoleHome() {
               <h1 className="sr-only">{gameTitle}</h1>
               <p className={styles.description}>{description}</p>
               <div className={styles.actions}>
-                <a className={styles.primary} data-console-action href={playHref} onClick={launchGame}>
+                <button type="button" className={styles.primary} data-console-action onClick={openCompatibility}>
                   <Play size={17} aria-hidden="true" /> Play
-                </a>
+                </button>
                 <button type="button" className={styles.iconButton} data-console-action aria-label="More options" onClick={() => openPanel("options", "Game options")}>
                   <MoreHorizontal aria-hidden="true" />
                 </button>
               </div>
-              {launchMessage && <p className={styles.launchMessage} role="status">{launchMessage}</p>}
             </div>
 
             <aside className={styles.gameInfo} aria-label="Game rating and details">
@@ -428,8 +434,7 @@ export function ConsoleHome() {
               </>
             )}
             <p className={styles.status}><Check size={15} aria-hidden="true" /> {installStatus}</p>
-            <a className={styles.primary} href={playHref} onClick={launchGame}><Play size={17} aria-hidden="true" /> Play</a>
-            {launchMessage && <p className={styles.launchMessage} role="status">{launchMessage}</p>}
+            <button type="button" className={styles.primary} onClick={openCompatibility}><Play size={17} aria-hidden="true" /> Play</button>
             {panel.view === "options" && (
               <button type="button" className={styles.secondary} onClick={() => openPanel("product", gameTitle)}>Edition details</button>
             )}
@@ -440,6 +445,29 @@ export function ConsoleHome() {
             Browse with the arrow keys or WASD. Press Enter to select and Escape to close a panel.
           </p>
         )}
+      </dialog>
+      <dialog
+        ref={compatibilityDialog}
+        className={styles.dialog + " " + styles.compatibility}
+        aria-labelledby="compatibility-title"
+        aria-describedby="compatibility-description"
+      >
+        <button
+          type="button"
+          className={styles.iconButton + " " + styles.close}
+          aria-label="Close game compatibility"
+          onClick={() => compatibilityDialog.current?.close()}
+        >
+          <X aria-hidden="true" />
+        </button>
+        <h2 id="compatibility-title">GAME COMPATIBILITY</h2>
+        <div className={styles.panelStack} id="compatibility-description">
+          <p>For the best gameplay experience, we recommend using a Mac or Windows computer with a keyboard and mouse, or an iPad connected to a compatible keyboard.</p>
+          <p>Gameplay performance may vary depending on your device, browser, browser version, graphics capabilities, available memory, and internet connection.</p>
+          <p>Smooth gameplay is not guaranteed on every device.</p>
+        </div>
+        {launchMessage && <p className={styles.launchMessage} role="alert">{launchMessage}</p>}
+        <button type="button" className={styles.primary} onClick={launchGame}>Continue</button>
       </dialog>
     </main>
   );

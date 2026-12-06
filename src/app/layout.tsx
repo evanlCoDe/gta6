@@ -5,14 +5,16 @@ import "./site.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const homePath = `${basePath}/`;
+const previewTitle = "GTA 6 Free Trial";
+const previewDescription =
+  "Play a five-hour trial of an early GTA 6-inspired sandbox in your browser. No installation required.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
   ),
-  title: "GTA 6 Free Trial",
-  description:
-    "Play GTA 6 Free Trial, an unofficial fan-made sandbox, in your browser.",
+  title: previewTitle,
+  description: previewDescription,
   authors: [{ name: "Aziz Bellily", url: "https://github.com/nigwyz" }],
   alternates: { canonical: homePath },
   manifest: `${basePath}/launch.webmanifest`,
@@ -35,9 +37,8 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "GTA 6 Free Trial",
     url: homePath,
-    title: "GTA 6 Free Trial | Play in Your Browser",
-    description:
-      "Play GTA 6 Free Trial, an unofficial fan-made sandbox, in your browser.",
+    title: previewTitle,
+    description: previewDescription,
     images: [
       {
         url: `${basePath}/assets/GTGTA-graph.png`,
@@ -50,9 +51,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "GTA 6 Free Trial | Play in Your Browser",
-    description:
-      "Play GTA 6 Free Trial, an unofficial fan-made sandbox, in your browser.",
+    title: previewTitle,
+    description: previewDescription,
     images: [
       {
         url: `${basePath}/assets/GTGTA-graph.png`,
