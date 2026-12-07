@@ -1,6 +1,6 @@
 # GTA 6 Free Trial
 
-An unofficial fan-made website that plays the existing launch cinematics and
+A browser gaming website that plays the existing launch cinematics and
 opens **GTA 6 Free Trial**, the original Godot sandbox, in the same page.
 
 Grand Theft Auto names, logos, artwork, and footage belong to Rockstar Games,
@@ -65,7 +65,7 @@ directing visitors to Windows, Mac, iPad, or Linux.
 iPad users can play in landscape using tap buttons, with the opening video
 shown without the on-screen controller.
 
-The fan-made simulation trial starts on the first Play selection and lasts five
+The browser trial starts on the first Play selection and lasts five
 hours. Its remaining time persists across refreshes and counts down in the game,
 including in background tabs. It pauses and hides on the console home screen,
 then resumes when the game is opened again.
@@ -87,7 +87,7 @@ isolation headers. Serve `.wasm` as `application/wasm`.
 
 ## Accounts and cloud saves
 
-The independent fan-made account system uses Firebase Authentication and
+The account system uses Firebase Authentication and
 Cloud Firestore when configured. Without Firebase configuration, it runs in
 clearly marked local test mode: demo accounts and saves stay in the current
 browser, and email recovery is unavailable. The demo mode must not be used with
@@ -112,7 +112,7 @@ Do not put service-account credentials in `NEXT_PUBLIC_*` variables. Real
 password-reset email requires a configured Firebase project and cannot be
 exercised in local test mode. Account saves synchronize progress,
 settings, achievements, playtime, and remaining trial time only between
-instances of this fan-made project; they do not transfer to the official GTA VI
+instances of this browser project; they do not transfer to the official GTA VI
 game. For a deployed static build, provide the same `NEXT_PUBLIC_FIREBASE_*`
 values to the build environment (for example, GitHub Actions repository
 variables); these values are compiled into the client bundle.

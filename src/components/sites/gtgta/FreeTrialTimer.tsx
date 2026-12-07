@@ -1,15 +1,14 @@
 "use client";
 
+import { requestPlatformReturn } from "@/lib/platform-session";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import {
   FREE_TRIAL_CHANGED_EVENT,
-  FREE_TRIAL_DURATION_MS,
   FREE_TRIAL_EXPIRED_EVENT,
   FREE_TRIAL_EXPIRATION_KEY,
   readFreeTrialState,
   setFreeTrialRouteActive,
-  type FreeTrialState,
 } from "@/lib/free-trial";
 import styles from "./FreeTrialTimer.module.css";
 
@@ -21,6 +20,12 @@ declare global {
 
 const homeHref = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/`;
 
+function returnToPlatform(event: MouseEvent<HTMLAnchorElement>) {
+  if (window.parent === window) return;
+  event.preventDefault();
+  requestPlatformReturn();
+}
+
 function formatTime(milliseconds: number) {
   const totalSeconds = Math.ceil(milliseconds / 1000);
   const hours = Math.floor(totalSeconds / 3600);
@@ -31,10 +36,24 @@ function formatTime(milliseconds: number) {
     .join(":");
 }
 
-export function FreeTrialTimer() {
+const RemainingTrialTime = createContext<number | null>(null);
+
+export function FreeTrialClock() {
+  const remaining = useContext(RemainingTrialTime);
+  if (remaining === null) return null;
+  const time = formatTime(remaining);
+
+  return (
+    <aside className={styles.timer} aria-label="Free Trial Time Remaining">
+      <span className={styles.label}>Free Trial Time Remaining</span>
+      <time className={styles.time} aria-label={`${time} remaining`}>{time}</time>
+    </aside>
+  );
+}
+
+export function FreeTrialTimer({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [trialState, setTrialState] = useState<FreeTrialState | null>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
   const [storageError, setStorageError] = useState(false);
   const isGameRoute = pathname?.replace(/\/+$/, "").endsWith("/play") ?? false;
@@ -44,7 +63,6 @@ export function FreeTrialTimer() {
     function update() {
       try {
         const state = readFreeTrialState();
-        setTrialState(state);
         setRemaining(state === null
           ? null
           : state.status === "running"
@@ -86,7 +104,7 @@ export function FreeTrialTimer() {
   }, [isGameRoute]);
 
   useEffect(() => {
-    if (!isExpired || !isGameRoute) return;
+    if (!isExpired || storageError) return;
 
     window.__gtgtaTrialExpired = true;
     document.querySelectorAll<HTMLMediaElement>("audio, video").forEach((media) => media.pause());
@@ -108,33 +126,20 @@ export function FreeTrialTimer() {
       document.removeEventListener("keyup", blockGameplayInput, true);
       if (activeDialog?.open) activeDialog.close();
     };
-  }, [isExpired, isGameRoute]);
-
-  if (storageError && isGameRoute) {
-    return (
-      <dialog className={styles.dialog} open aria-labelledby="trial-error-title">
-        <section className={styles.panel}>
-          <p className={styles.simulation}>Fan-made simulation</p>
-          <h1 id="trial-error-title">Free Trial Timer Unavailable</h1>
-          <p>Enable browser storage and return to the home screen to launch the game.</p>
-          <a className={styles.homeButton} href={homeHref}>Return to Home Screen</a>
-        </section>
-      </dialog>
-    );
-  }
+  }, [isExpired, storageError]);
 
   return (
-    <>
-      {isGameRoute && trialState !== null && remaining !== null && (
-        <aside className={styles.timer} aria-label="Free Trial Time Remaining">
-          <span className={styles.label}>Free Trial Time Remaining</span>
-          <time className={styles.time} aria-label={`${formatTime(remaining ?? FREE_TRIAL_DURATION_MS)} remaining`}>
-            {formatTime(remaining ?? FREE_TRIAL_DURATION_MS)}
-          </time>
-        </aside>
-      )}
-
-      {isExpired && isGameRoute && (
+    <RemainingTrialTime.Provider value={isGameRoute && !storageError ? remaining : null}>
+      {children}
+      {storageError && isGameRoute ? (
+        <dialog className={styles.dialog} open aria-labelledby="trial-error-title">
+          <section className={styles.panel}>
+            <h1 id="trial-error-title">Free Trial Timer Unavailable</h1>
+            <p>Enable browser storage and return to the home screen to launch the game.</p>
+            <a className={styles.homeButton} href={homeHref} onClick={returnToPlatform}>Home</a>
+          </section>
+        </dialog>
+      ) : isExpired && (
         <dialog
           ref={dialog}
           className={styles.dialog}
@@ -142,13 +147,12 @@ export function FreeTrialTimer() {
           onCancel={(event) => event.preventDefault()}
         >
           <section className={styles.panel}>
-            <p className={styles.simulation}>Fan-made simulation</p>
             <h1 id="trial-ended-title">Free Trial Ended</h1>
             <p>Your 5-hour free trial has ended.</p>
-            <a className={styles.homeButton} href={homeHref}>Return to Home Screen</a>
+            <a className={styles.homeButton} href={homeHref} onClick={returnToPlatform}>Home</a>
           </section>
         </dialog>
       )}
-    </>
+    </RemainingTrialTime.Provider>
   );
 }

@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { SESSION_ENDING } from "@/lib/platform-session";
 import {
   activateLocalSave,
   addAchievement,
@@ -213,6 +214,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener("gtgta:achievement-unlocked", onAchievement);
     window.addEventListener("gtgta:settings-saved", onSettings);
     window.addEventListener("pagehide", onPageHide);
+    window.addEventListener(SESSION_ENDING, onPageHide);
     document.addEventListener("visibilitychange", onVisibilityChange);
     queueSave();
 
@@ -224,6 +226,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("gtgta:achievement-unlocked", onAchievement);
       window.removeEventListener("gtgta:settings-saved", onSettings);
       window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener(SESSION_ENDING, onPageHide);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.clearTimeout(saveTimeout);
       flushPlaytime();

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GTA 6 Free Trial</title>
-  <meta name="description" content="GTA 6 Free Trial is an unofficial fan-made sandbox.">
+  <meta name="description" content="GTA 6 Free Trial is an open-world browser sandbox.">
   <link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 
@@ -41,7 +41,7 @@
   <canvas id="canvas" tabindex="0" aria-label="GTA 6 Free Trial game"></canvas>
   <main id="loading" aria-live="polite">
     <h1>GTA 6 Free Trial</h1>
-    <p>Official GTA 6 Free Trial Version</p>
+    <p>GTA 6 Free Trial</p>
     <p id="status">Loading Tidewater District…</p>
     <progress aria-label="Loading game"></progress>
   </main>
@@ -62,7 +62,7 @@
     const params = new URLSearchParams(location.search);
     const diagnostic = ["benchmark", "playtest", "showcase"].some(name => params.has(name));
     const localVoice = location.origin === "http://127.0.0.1:8060";
-    const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":127400084,"index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4};
+    const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":127400016,"index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4};
     const pixelCaps = [660000, 930000, 1300000, 2150000, 3150000];
     let preset = 2;
     let resolutionFactor = 1;

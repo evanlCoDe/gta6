@@ -1071,7 +1071,7 @@ function revealGame() {
   playableFrame.tabIndex = 0;
   playableFrame.focus({preventScroll:true});
   playableFrame.contentWindow.postMessage({channel:'stillwater-host',type:'activate'}, location.origin);
-  announce('Official GTA 6 Free Trial Version.');
+  announce('GTA 6 Free Trial.');
 }
 
 window.addEventListener('gtgta:free-trial-expired', () => {

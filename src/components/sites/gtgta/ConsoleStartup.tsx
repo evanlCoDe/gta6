@@ -1,23 +1,41 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ConsoleHome } from "./ConsoleHome";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { PlatformHome } from "@/components/platform/PlatformHome";
 import styles from "./ConsoleStartup.module.css";
 
-const connectionMessage = "Connecting to PlayStation Network…";
-
 const stages = [
-  "Checking internet connection…",
-  "Establishing secure connection…",
-  connectionMessage,
-  "Verifying game license…",
-  "Initializing online services…",
+  "Preparing your game library…",
+  "Loading platform artwork…",
+  "Getting your dashboard ready…",
+  "Checking device compatibility…",
+  "Finishing startup…",
 ];
 
 const percentPerStage = 100 / stages.length;
 const completionHold = 180;
 const fadeDuration = 300;
 const soundPath = (process.env.NEXT_PUBLIC_BASE_PATH ?? "") + "/assets/console-startup.mp3";
+const platformNames = [
+  ["PlayStation", " Network"],
+  ["Steam", ""],
+  ["Epic Games", ""],
+  ["Roblox", ""],
+  ["Xbox", " Network"],
+] as const;
+
+const subscribeToConnection = () => () => {};
+const getSecureConnection = () => window.location.protocol === "https:" && window.isSecureContext;
+const getServerSecureConnection = () => false;
+
+function PlatformName({ index }: { index: number }) {
+  const [name, suffix] = platformNames[index];
+  return <>{name}<sup className={styles.trademark}>®</sup>{suffix}</>;
+}
+const rotationInterval = 1500;
+const fadeInterval = 170;
+
+let startupCompleted = false;
 
 function startupCheckpoints() {
   const duration = 3000 + Math.random() * 7000;
@@ -45,27 +63,41 @@ function progressAt(elapsed: number, checkpoints: number[]) {
   return (index + eased) * percentPerStage;
 }
 
-function NetworkMessage() {
-  return (
-    <>
-      Connecting to PlayStation<sup className={styles.registered} aria-hidden="true">®</sup>
-      {" Network…"}
-    </>
-  );
-}
-
 export function ConsoleStartup() {
   const fill = useRef<HTMLDivElement>(null);
   const soundtrack = useRef<HTMLAudioElement>(null);
   const [percent, setPercent] = useState(0);
-  const [phase, setPhase] = useState<"connecting" | "leaving" | "ready">("connecting");
+  const [phase, setPhase] = useState<"connecting" | "leaving" | "ready">(
+    startupCompleted ? "ready" : "connecting",
+  );
+  const secureConnection = useSyncExternalStore(
+    subscribeToConnection,
+    getSecureConnection,
+    getServerSecureConnection,
+  );
+  const [status, setStatus] = useState(0);
+  const [statusFading, setStatusFading] = useState(false);
   const stage = Math.min(stages.length - 1, Math.floor(percent / percentPerStage));
 
   useEffect(() => {
+    if (startupCompleted) return;
+
+    let index = 0;
+    let fadeTimer = 0;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const statusTimer = window.setInterval(() => {
+      index = (index + 1) % platformNames.length;
+      setStatus(index);
+      setStatusFading(false);
+      if (!reducedMotion) {
+        fadeTimer = window.setTimeout(() => setStatusFading(true), rotationInterval - fadeInterval);
+      }
+    }, rotationInterval);
+    if (!reducedMotion) fadeTimer = window.setTimeout(() => setStatusFading(true), rotationInterval - fadeInterval);
+
     const checkpoints = startupCheckpoints();
     const start = performance.now();
     const audio = soundtrack.current;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0;
     let leaveTimer = 0;
     let finishTimer = 0;
@@ -82,6 +114,9 @@ export function ConsoleStartup() {
 
       leaveTimer = window.setTimeout(() => setPhase("leaving"), completionHold);
       finishTimer = window.setTimeout(() => {
+        window.clearInterval(statusTimer);
+        window.clearTimeout(fadeTimer);
+        startupCompleted = true;
         audio?.pause();
         setPhase("ready");
       }, completionHold + (reducedMotion ? 0 : fadeDuration));
@@ -95,26 +130,42 @@ export function ConsoleStartup() {
       cancelAnimationFrame(frame);
       window.clearTimeout(leaveTimer);
       window.clearTimeout(finishTimer);
+      window.clearInterval(statusTimer);
+      window.clearTimeout(fadeTimer);
       audio?.pause();
     };
   }, []);
 
   return (
     <>
-      {phase !== "connecting" && (
-        <div inert={phase !== "ready"} aria-hidden={phase !== "ready" || undefined}>
-          <ConsoleHome />
-        </div>
-      )}
+      <div
+        inert={phase !== "ready"}
+        aria-hidden={phase !== "ready" || undefined}
+        className={phase === "ready" ? undefined : styles.preloading}
+      >
+        <PlatformHome preloading={phase !== "ready"} />
+      </div>
       {phase !== "ready" && (
         <main className={styles.startup} data-leaving={phase === "leaving" || undefined} aria-labelledby="startup-heading">
           <div className={styles.content}>
-            <h1 id="startup-heading"><NetworkMessage /></h1>
+            <h1 className={styles.connection} id="startup-heading">
+              <span className={styles.prefix}>Connecting to</span>{" "}
+              <span className={styles.destinations}>
+                {platformNames.map(([name], index) => (
+                  <span className={styles.labelSizer} key={name} aria-hidden="true">
+                    <PlatformName index={index} />
+                  </span>
+                ))}
+                <span className={styles.statusLabel} data-fading={statusFading || undefined}>
+                  <PlatformName index={status} />
+                </span>
+              </span>
+            </h1>
             <div className={styles.progress}>
               <div
                 className={styles.track}
                 role="progressbar"
-                aria-label="Connection progress"
+                aria-label="Startup progress"
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={percent}
@@ -126,11 +177,12 @@ export function ConsoleStartup() {
             <div className={styles.messages} aria-hidden="true">
               {stages.map((message, index) => (
                 <p key={message} data-active={index === stage ? "" : undefined}>
-                  {message === connectionMessage ? <NetworkMessage /> : message}
+                  {message}
                 </p>
               ))}
             </div>
             <p className="sr-only" role="status">{stages[stage]}</p>
+            {secureConnection && <p className={styles.secureStatus}>Secure Connection</p>}
           </div>
           <audio ref={soundtrack} src={soundPath} preload="none" />
         </main>

@@ -43,11 +43,11 @@ export function AccountNotice({ hidden, onOpen }: AccountNoticeProps) {
   });
 
   useEffect(() => {
-    if (!ready || user || dismissed) return;
+    if (hidden || !ready || user || dismissed) return;
     const sound = new Audio(noticeSound);
     sound.volume = 0.18;
     sound.play().catch(() => {});
-  }, [ready, user, dismissed]);
+  }, [hidden, ready, user, dismissed]);
 
   function dismiss() {
     setDismissed(true);

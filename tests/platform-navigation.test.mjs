@@ -1,0 +1,230 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { chromium } from "playwright";
+
+const url = process.env.PLATFORM_TEST_URL ?? "http://127.0.0.1:3000/";
+const trialKey = "grand-theft-gta.free-trial.expires-at";
+const baseOptions = { viewport: { width: 1440, height: 900 } };
+
+async function browserPage(context, options = baseOptions, init) {
+  const browser = await chromium.launch({ channel: process.env.PLATFORM_TEST_CHANNEL ?? "chrome" });
+  context.after(() => browser.close());
+  const page = await browser.newPage(options);
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  context.after(() => assert.deepEqual(errors, []));
+  if (init) await page.addInitScript(init);
+  await page.goto(url);
+  return page;
+}
+
+function tile(page, title) {
+  return page.getByRole("region", { name: "Game selection" }).getByRole("button", { name: title, exact: true });
+}
+
+async function welcome(page) {
+  await page.getByRole("heading", { name: "Welcome", exact: true }).waitFor();
+  assert.equal(await tile(page, "Welcome").getAttribute("aria-pressed"), "true");
+}
+
+test("startup rotates platform inspirations in order and keeps the prefix stationary", async (context) => {
+  const page = await browserPage(context, baseOptions, () => { Math.random = () => 0.99; });
+  const prefix = page.locator("#startup-heading > span").first();
+  await prefix.waitFor();
+  const originalPosition = await prefix.boundingBox();
+  const prefixText = await prefix.innerText();
+  const labels = ["PlayStation® Network", "Steam®", "Epic Games®", "Roblox®", "Xbox® Network", "PlayStation® Network"];
+  for (const label of labels) {
+    const heading = page.getByRole("heading", { name: `${prefixText} ${label}`, exact: true });
+    await heading.waitFor({ timeout: 2500 });
+    assert.deepEqual(await prefix.boundingBox(), originalPosition);
+  }
+
+  assert.equal(await page.getByText("Interface inspiration", { exact: true }).count(), 0);
+  if (new URL(url).protocol === "http:") {
+    assert.equal(await page.getByText("Secure Connection", { exact: true }).count(), 0);
+  }
+  await welcome(page);
+  assert.equal(await prefix.count(), 0);
+});
+
+test("platform navigation, search, settings, library and media keep one top-level URL", async (context) => {
+  const page = await browserPage(context);
+  await welcome(page);
+  const initialUrl = page.url();
+  let navigations = 0;
+  page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) navigations++; });
+  assert.equal(await page.evaluate((key) => localStorage.getItem(key), trialKey), null);
+
+  await tile(page, "Welcome").focus();
+  await page.keyboard.press("ArrowRight");
+  await page.getByRole("region", { name: "GTA 6 Free Trial home screen" }).getByRole("button", { name: "Play", exact: true }).waitFor();
+  assert.equal(await tile(page, "GTA 6 Free Trial").getAttribute("aria-pressed"), "true");
+  assert.equal(await page.evaluate((key) => localStorage.getItem(key), trialKey), null);
+  await page.keyboard.press("ArrowRight");
+  await page.getByRole("heading", { name: "Mountain Drift", exact: true }).waitFor();
+  await page.keyboard.press("ArrowRight");
+  await page.getByRole("heading", { name: "Metro Rush", exact: true }).waitFor();
+  await page.keyboard.press("ArrowRight");
+  await page.getByRole("heading", { name: "Game library", exact: true }).waitFor();
+  const gtaCard = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "GTA 6 Free Trial", exact: true }) });
+  await gtaCard.getByRole("button", { name: "Add favorite" }).click();
+  await page.getByRole("combobox", { name: "Filter library" }).selectOption("favorites");
+  await page.getByRole("button", { name: "Remove favorite" }).waitFor();
+  await page.getByRole("textbox", { name: "Search library" }).fill("unknown");
+  await page.getByText("No games match this view.").waitFor();
+  await page.getByRole("button", { name: "Search games" }).click();
+  const search = page.getByRole("textbox", { name: "Search your games" });
+  await search.fill("GTA");
+  await search.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  assert.equal(await tile(page, "GTA 6 Free Trial").getAttribute("aria-pressed"), "true");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("combobox", { name: "Animations" }).selectOption("reduce");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Media", exact: true }).click();
+  await page.getByRole("heading", { name: "GTA 6 Free Trial", exact: true }).waitFor();
+  await page.getByRole("button", { name: /Open screenshot 1/ }).waitFor();
+
+  await page.evaluate(() => {
+    for (const id of ["welcome", "gta6-free-trial", "library", "welcome"]) {
+      document.querySelector(`[data-tile="${id}"]`).click();
+    }
+  });
+  await welcome(page);
+  assert.equal(await page.locator("[data-active] img[src*='console-jason']").count(), 0);
+  assert.match(await page.locator("header time").first().innerText(), /\d/);
+  assert.equal(page.url(), initialUrl);
+  assert.equal(navigations, 0);
+  assert.equal(page.context().pages().length, 1);
+});
+
+test("full HOT badge overlaps the card at phone size and the layout fits", async (context) => {
+  const page = await browserPage(context, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await welcome(page);
+  const card = page.locator("article").filter({ has: page.getByText("FEATURED GAME", { exact: true }) });
+  const geometry = await card.evaluate((element) => {
+    const cardBox = element.getBoundingClientRect();
+    const badge = element.querySelector("[class*='featureBadge']");
+    const box = badge.getBoundingClientRect();
+    return {
+      overlap: (cardBox.top - box.top) / box.height,
+      width: box.width,
+      overflow: getComputedStyle(element).overflow,
+      fits: document.documentElement.scrollWidth <= window.innerWidth,
+    };
+  });
+  assert.ok(geometry.overlap >= 0.4 && geometry.overlap <= 0.65);
+  assert.ok(geometry.width >= 72 && geometry.width <= 92);
+  assert.equal(geometry.overflow, "visible");
+  assert.ok(geometry.fits);
+});
+
+test("Play starts one existing runtime, returns in place, and handles expiry", async (context) => {
+  const page = await browserPage(context);
+  await welcome(page);
+  const initialUrl = page.url();
+  await tile(page, "GTA 6 Free Trial").click();
+  const play = page.getByRole("region", { name: "GTA 6 Free Trial home screen" }).getByRole("button", { name: "Play", exact: true });
+  const session = page.locator("iframe[title='GTA 6 Free Trial gameplay']");
+  const runtime = session.contentFrame();
+
+  async function launch() {
+    await play.click();
+    const compatibility = page.getByRole("dialog", { name: "GAME COMPATIBILITY" });
+    await compatibility.getByRole("button", { name: "Continue", exact: true }).click();
+    await runtime.getByRole("button", { name: "Home", exact: true }).waitFor();
+    assert.equal(await session.count(), 1);
+    assert.equal(page.url(), initialUrl);
+  }
+
+  await launch();
+  const timer = runtime.getByLabel("Free Trial Time Remaining");
+  await timer.waitFor();
+  const timerBox = await timer.boundingBox();
+  const homeBox = await runtime.getByRole("button", { name: "Home", exact: true }).boundingBox();
+  assert.ok(homeBox.x >= timerBox.x + timerBox.width);
+  assert.ok(Math.abs(homeBox.y + homeBox.height / 2 - timerBox.y - timerBox.height / 2) < 2);
+  await runtime.locator("#game").waitFor();
+  await runtime.getByRole("button", { name: "Home", exact: true }).click();
+  await session.waitFor({ state: "detached" });
+  const trial = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), trialKey);
+  assert.equal(trial.status, "paused");
+  assert.ok(trial.remainingMs > 4.9 * 60 * 60 * 1000);
+  assert.equal(await tile(page, "GTA 6 Free Trial").getAttribute("aria-pressed"), "true");
+
+  await launch();
+  await page.evaluate((key) => {
+    localStorage.setItem(key, JSON.stringify({ status: "running", expiresAt: Date.now() - 1 }));
+  }, trialKey);
+  const expired = runtime.getByRole("dialog", { name: "Free Trial Ended" });
+  await expired.waitFor();
+  assert.doesNotMatch(await expired.innerText(), /fan[- ]?made|simulation/i);
+  await runtime.getByRole("link", { name: "Home", exact: true }).click();
+  await session.waitFor({ state: "detached" });
+  assert.deepEqual(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), trialKey), { status: "paused", remainingMs: 0 });
+  assert.equal(page.url(), initialUrl);
+});
+
+
+test("Mountain Drift loads the supplied game, exposes its media, and returns to its tab", async (context) => {
+  const page = await browserPage(context);
+  await welcome(page);
+  const home = page.url();
+  await tile(page, "Mountain Drift").click();
+  await page.getByRole("button", { name: "Media", exact: true }).click();
+  await page.getByRole("heading", { name: "Mountain Drift", exact: true }).waitFor();
+  await page.getByText("JDM: Japanese Drift Master reference images").waitFor();
+  await page.getByRole("button", { name: /Open screenshot 1:/ }).click();
+  await page.getByRole("dialog", { name: "Screenshot viewer" }).waitFor();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Games", exact: true }).click();
+
+  await page.getByRole("region", { name: "Mountain Drift", exact: true }).getByRole("button", { name: "Play", exact: true }).click();
+  const session = page.locator("iframe[title='Mountain Drift gameplay']");
+  const runtime = session.contentFrame();
+  await runtime.getByText("Loading Mountain Drift", { exact: true }).waitFor();
+  await runtime.getByRole("link", { name: /Enter.*to play/ }).click({ timeout: 12000 });
+  const start = runtime.locator("#start");
+  await start.click();
+  const canvas = runtime.locator("#view");
+  await canvas.waitFor();
+  await page.keyboard.down("w");
+  try {
+    await runtime.locator("#view").evaluate(() => new Promise((resolve, reject) => {
+      const deadline = performance.now() + 4000;
+      function check() {
+        if (window.__gameState().speed > 1) resolve();
+        else if (performance.now() >= deadline) reject(new Error("The car did not accelerate."));
+        else requestAnimationFrame(check);
+      }
+      check();
+    }));
+  } finally {
+    await page.keyboard.up("w");
+  }
+  await page.getByRole("button", { name: "Home", exact: true }).click();
+  await session.waitFor({ state: "detached" });
+  assert.equal(await tile(page, "Mountain Drift").getAttribute("aria-pressed"), "true");
+  assert.equal(await page.evaluate((key) => localStorage.getItem(key), trialKey), null);
+  assert.equal(page.url(), home);
+});
+
+test("Mountain Drift shows the supplied error screen and retries a failed launch", async (context) => {
+  const page = await browserPage(context);
+  await welcome(page);
+  await page.route("**/mountain-drift/loading.html", (route) => route.abort(), { times: 1 });
+  await page.route("**/mountain-drift/game.html", (route) => route.fulfill({ status: 503, body: "Unavailable" }), { times: 1 });
+  await tile(page, "Mountain Drift").click();
+  await page.getByRole("region", { name: "Mountain Drift", exact: true }).getByRole("button", { name: "Play", exact: true }).click();
+  const session = page.frameLocator("iframe[title='Mountain Drift gameplay']");
+  const retry = session.getByRole("button", { name: /retry/i });
+
+  await retry.click();
+  await session.getByText("Loading Mountain Drift", { exact: true }).waitFor();
+  await session.getByRole("link", { name: /Enter.*to play/ }).click({ timeout: 12000 });
+  await retry.click();
+  await session.getByText("Loading Mountain Drift", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Home", exact: true }).click();
+  await page.locator("iframe[title='Mountain Drift gameplay']").waitFor({ state: "detached" });
+});

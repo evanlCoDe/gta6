@@ -2,13 +2,14 @@
 
 import {
   ArrowUpRight, Check, CircleHelp,
-  Maximize, MoreHorizontal, Play, UserRound, X,
+  Maximize, Play, UserRound, X,
 } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent } from "react";
 import { startFreeTrial } from "@/lib/free-trial";
 import { AccountDialog, AccountNotice, type AccountDialogView } from "./AccountDialog";
 import { useAccount } from "./AccountProvider";
+import { GameInfoPanel } from "./GameInfoPanel";
 import { MediaGallery } from "./MediaGallery";
 import { PreorderPreview } from "./PreorderPreview";
 import styles from "./ConsoleHome.module.css";
@@ -72,7 +73,13 @@ function EditionPrices() {
   );
 }
 
-export function ConsoleHome() {
+export function ConsoleHome({
+  embedded = false,
+  onLaunch,
+}: {
+  embedded?: boolean;
+  onLaunch?: () => void;
+} = {}) {
   const { mode, signOut, syncError, syncStatus, user } = useAccount();
   const shell = useRef<HTMLElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -103,7 +110,10 @@ export function ConsoleHome() {
         Array.from(row.querySelectorAll<HTMLElement>("[data-console-action]")),
       );
       const defaultControl = gameTile.current ??
-        shell.current.querySelector<HTMLElement>("nav [aria-pressed='true']");
+        shell.current.querySelector<HTMLElement>("nav [aria-pressed='true']") ??
+        (embedded
+          ? shell.current.querySelector<HTMLElement>("[aria-label='Featured content'] [data-console-action]")
+          : null);
       const focused = document.activeElement;
       const rowIndex = rows.findIndex((row) => row.some((control) => control === focused));
       if (event.key === "Enter" && rowIndex < 0 && !event.repeat && defaultControl) {
@@ -146,7 +156,7 @@ export function ConsoleHome() {
       document.removeEventListener("keydown", navigate);
       document.removeEventListener("fullscreenchange", updateFullscreen);
     };
-  }, []);
+  }, [embedded]);
 
   useEffect(() => {
     if (!panel || !dialog.current) return;
@@ -199,7 +209,8 @@ export function ConsoleHome() {
       return;
     }
     compatibilityDialog.current?.close();
-    window.location.assign(playHref);
+    if (onLaunch) onLaunch();
+    else window.location.assign(playHref);
   }
 
   async function handleSignOut() {
@@ -222,9 +233,15 @@ export function ConsoleHome() {
     }
   }
 
+  const ConsoleRoot = embedded ? "section" : "main";
+
   return (
-    <main ref={shell} className={styles.console} aria-label="Console home">
-      <AccountNotice hidden={tab === "media"} onOpen={setAccountDialogView} />
+    <ConsoleRoot
+      ref={shell}
+      className={`${styles.console} ${embedded ? styles.embeddedConsole : ""}`}
+      aria-label={embedded ? "GTA 6 Free Trial home screen" : "Console home"}
+    >
+      {!embedded && <AccountNotice hidden={tab === "media"} onOpen={setAccountDialogView} />}
       <AccountDialog
         view={accountDialogView}
         onClose={() => {
@@ -233,76 +250,73 @@ export function ConsoleHome() {
         }}
         onViewChange={setAccountDialogView}
       />
-      <header className={styles.header} data-console-row>
-        <nav className={styles.tabs} aria-label="Console navigation">
-          <button type="button" data-console-action aria-pressed={tab === "games"} onClick={() => setTab("games")}>
-            Games
-          </button>
-          <button type="button" data-console-action aria-pressed={tab === "media"} onClick={() => setTab("media")}>
-            Media
-          </button>
-        </nav>
-        <div className={styles.tools}>
-          <button
-            type="button"
-            className={user ? styles.accountButton : styles.avatar}
-            data-console-action
-            aria-label={user ? `${user.name} account` : "Profile"}
-            onClick={() => openPanel("profile", user?.name ?? "Guest profile")}
-          >
-            {user?.photoUrl ? (
-              <span className={styles.avatarPhoto} style={{ backgroundImage: `url("${user.photoUrl}")` }} aria-hidden="true" />
-            ) : (
-              <span className={styles.accountIcon}><UserRound aria-hidden="true" /></span>
-            )}
-            {user && <span className={styles.accountName}>{user.name}</span>}
-          </button>
-          <time className={styles.clock}>{time}</time>
-        </div>
-      </header>
+      {!embedded && (
+        <header className={styles.header} data-console-row>
+          <nav className={styles.tabs} aria-label="Console navigation">
+            <button type="button" data-console-action aria-pressed={tab === "games"} onClick={() => setTab("games")}>
+              Games
+            </button>
+            <button type="button" data-console-action aria-pressed={tab === "media"} onClick={() => setTab("media")}>
+              Media
+            </button>
+          </nav>
+          <div className={styles.tools}>
+            <button
+              type="button"
+              className={user ? styles.accountButton : styles.avatar}
+              data-console-action
+              aria-label={user ? `${user.name} account` : "Profile"}
+              onClick={() => openPanel("profile", user?.name ?? "Guest profile")}
+            >
+              {user?.photoUrl ? (
+                <span className={styles.avatarPhoto} style={{ backgroundImage: `url("${user.photoUrl}")` }} aria-hidden="true" />
+              ) : (
+                <span className={styles.accountIcon}><UserRound aria-hidden="true" /></span>
+              )}
+              {user && <span className={styles.accountName}>{user.name}</span>}
+            </button>
+            <time className={styles.clock}>{time}</time>
+          </div>
+        </header>
+      )}
 
       {tab === "games" ? (
         <>
-          <section className={styles.dock} aria-label="Games">
-            <div className={styles.rail} data-console-row>
-              <button
-                ref={gameTile}
-                type="button"
-                className={styles.tile}
-                data-console-action
-                aria-label={gameTitle}
-                aria-pressed="true"
-                onClick={() => openPanel("product", gameTitle)}
-              />
-            </div>
-            <p className={styles.selection}>
-              <span className={styles.platform}>PS5</span>
-              <span className={`${styles.platform} ${styles.xbox}`}>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="12" cy="12" r="11" fill="currentColor" />
-                  <path d="M3.7 5.2C7.8 4 15.2 9.8 19.7 20M20.3 5.2C16.2 4 8.8 9.8 4.3 20" fill="none" stroke="var(--xbox-badge)" strokeWidth="2.35" />
-                </svg>
-                XBOX
-              </span>
-              <span>{gameTitle}</span>
-            </p>
-          </section>
+          {!embedded && (
+            <section className={styles.dock} aria-label="Games">
+              <div className={styles.rail} data-console-row>
+                <button
+                  ref={gameTile}
+                  type="button"
+                  className={styles.tile}
+                  data-console-action
+                  aria-label={gameTitle}
+                  aria-pressed="true"
+                  onClick={() => openPanel("product", gameTitle)}
+                />
+              </div>
+              <p className={styles.selection}>
+                <span className={styles.platform}>PS5</span>
+                <span className={`${styles.platform} ${styles.xbox}`}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="11" fill="currentColor" />
+                    <path d="M3.7 5.2C7.8 4 15.2 9.8 19.7 20M20.3 5.2C16.2 4 8.8 9.8 4.3 20" fill="none" stroke="var(--xbox-badge)" strokeWidth="2.35" />
+                  </svg>
+                  XBOX
+                </span>
+                <span>{gameTitle}</span>
+              </p>
+            </section>
+          )}
 
           <section className={styles.stage} data-console-row aria-label="Featured content">
-            <div className={styles.details}>
-              <div className={styles.logo} aria-hidden="true" />
-              <p className={styles.status}><Check aria-hidden="true" size={15} /> {installStatus}</p>
-              <h1 className="sr-only">{gameTitle}</h1>
-              <p className={styles.description}>{description}</p>
-              <div className={styles.actions}>
-                <button type="button" className={styles.primary} data-console-action onClick={openCompatibility}>
-                  <Play size={17} aria-hidden="true" /> Play
-                </button>
-                <button type="button" className={styles.iconButton} data-console-action aria-label="More options" onClick={() => openPanel("options", "Game options")}>
-                  <MoreHorizontal aria-hidden="true" />
-                </button>
-              </div>
-            </div>
+            <GameInfoPanel
+              title={gameTitle}
+              status={installStatus}
+              description={description}
+              onPlay={openCompatibility}
+              onOptions={() => openPanel("options", "Game options")}
+            />
 
             <aside className={styles.gameInfo} aria-label="Game rating and details">
               <a className={styles.rating} href="https://www.esrb.org/" target="_blank" rel="noopener noreferrer"
@@ -469,6 +483,6 @@ export function ConsoleHome() {
         {launchMessage && <p className={styles.launchMessage} role="alert">{launchMessage}</p>}
         <button type="button" className={styles.primary} onClick={launchGame}>Continue</button>
       </dialog>
-    </main>
+    </ConsoleRoot>
   );
 }

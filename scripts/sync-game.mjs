@@ -30,8 +30,13 @@ try {
     if ((await stat(join(copy, file))).size === 0) throw new Error("Empty export file " + file);
   }
   let html = await readFile(join(copy, "index.html"), "utf8");
+  const description = html.match(/<meta name="description" content="[^"]*">/)?.[0];
+  if (description) {
+    html = replaceOnce(html, description,
+      '<meta name="description" content="GTA 6 Free Trial is an open-world browser sandbox.">');
+  }
   html = replaceOnce(html, '    <p>Unofficial fan-made game</p>\n',
-    '    <p>Official GTA 6 Free Trial Version</p>\n');
+    '    <p>GTA 6 Free Trial</p>\n');
   await writeFile(join(copy, "index.html"), html);
   let embedded = html;
   embedded = replaceOnce(embedded, '<script src="index.js"></script>',

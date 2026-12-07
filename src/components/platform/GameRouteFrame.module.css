@@ -1,0 +1,62 @@
+.frame {
+  min-height: 100dvh;
+  transition: opacity 320ms ease;
+}
+
+.frame[data-leaving] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.controls {
+  position: fixed;
+  z-index: 20;
+  top: max(1rem, env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+:global(body:has(#stillwater.active)) .controls:has(aside) {
+  right: 50%;
+  translate: 50% 0;
+}
+
+.homeButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.7rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid #ffffff40;
+  border-radius: 999px;
+  background: #070b16dc;
+  color: #f7f9ff;
+  font: 600 0.84rem/1 system-ui, sans-serif;
+  -webkit-text-stroke: 0;
+  backdrop-filter: blur(12px);
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.homeButton:hover:enabled {
+  border-color: #ffffffa8;
+  background: #17213bdc;
+}
+
+.homeButton:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.homeButton:disabled {
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame,
+  .homeButton {
+    transition: none;
+  }
+}

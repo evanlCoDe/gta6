@@ -18,29 +18,72 @@
   transition: opacity 300ms ease;
 }
 
+.preloading {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .startup[data-leaving] {
   opacity: 0;
 }
 
 .content {
+  position: relative;
   width: min(100%, 35rem);
 }
 
-.content h1 {
+.connection {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25em;
+  min-height: 1.25em;
   color: #f7faff;
-  font-size: clamp(1.4rem, 4.35vw, 2.65rem);
+  font-size: clamp(0.95rem, 3.1vw, 1.95rem);
   font-weight: 680;
   letter-spacing: -0.035em;
   line-height: 1.15;
-  text-wrap: balance;
 }
 
-.registered {
-  margin-inline-start: 0.05em;
-  font-size: 0.5em;
+.prefix {
+  flex: none;
+  white-space: nowrap;
+}
+
+.destinations {
+  display: inline-grid;
+  min-width: 0;
+}
+
+.labelSizer,
+.statusLabel {
+  grid-area: 1 / 1;
+}
+
+.labelSizer {
+  visibility: hidden;
+}
+
+.statusLabel {
+  opacity: 1;
+  transition: opacity 170ms ease;
+}
+
+.statusLabel[data-fading] {
+  opacity: 0;
+}
+
+.trademark {
+  font-size: 0.6em;
   line-height: 0;
-  letter-spacing: normal;
   vertical-align: super;
+}
+
+.secureStatus {
+  position: absolute;
+  top: 100%;
+  margin-top: 0.25rem;
+  color: #bfd0e9;
+  font-size: 0.8rem;
 }
 
 .progress {
@@ -95,7 +138,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .startup,
-  .messages p {
+  .messages p,
+  .statusLabel {
     transition: none;
   }
 }

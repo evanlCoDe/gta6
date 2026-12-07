@@ -31,6 +31,22 @@
   pointer-events: none;
 }
 
+.embeddedConsole {
+  display: block;
+  height: auto;
+  overflow: visible;
+  background: transparent;
+}
+
+.embeddedConsole::before {
+  display: none;
+}
+
+.embeddedConsole .stage {
+  margin-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  padding: clamp(1.25rem, 3vh, 2rem) 0 1.5rem;
+}
+
 .header {
   display: flex;
   align-items: center;
@@ -411,13 +427,14 @@
   padding: 0.55rem 1.05rem;
   border: 1px solid transparent;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--accent, #a8f2df);
   color: #203130;
   font-weight: 780;
   text-decoration: none;
+  text-shadow: none;
 }
 
-.console .primary:hover {
+.primary:hover {
   background: #e8fff6;
   color: #1b2b2c;
 }
@@ -650,10 +667,15 @@
   }
 
   .stage {
-  margin-bottom: max(clamp(3.75rem, 5.25vw, 5rem), env(safe-area-inset-bottom));
+    margin-bottom: max(clamp(3.75rem, 5.25vw, 5rem), env(safe-area-inset-bottom));
     align-content: end;
     grid-template-columns: minmax(0, 1fr);
     padding-top: clamp(5rem, 20vh, 11rem);
+  }
+
+  .embeddedConsole .stage {
+    margin-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    padding: clamp(0.75rem, 2vh, 1.5rem) 0 1.25rem;
   }
 
   .offer {
@@ -690,5 +712,29 @@
 
   .tools button {
     width: 1.98rem;
+  }
+}
+
+.singlePanelStage {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.singlePanelStage .details {
+  width: min(100%, clamp(20.4rem, calc(27.2vw + 1.7rem), 26.2rem));
+}
+
+.singlePanelStage .logo {
+  background-position: center 60%;
+}
+
+@media (max-width: 68.75rem) {
+  .singlePanelStage .details {
+    width: min(100%, clamp(18.97rem, calc(7vw + 15.6rem), 20.42rem));
+  }
+}
+
+@media (max-width: 44rem) {
+  .singlePanelStage .details {
+    width: min(100%, 17.425rem);
   }
 }

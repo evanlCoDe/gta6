@@ -1,8 +1,4 @@
 .timer {
-  position: fixed;
-  z-index: 20;
-  top: max(0.85rem, env(safe-area-inset-top));
-  right: max(0.85rem, env(safe-area-inset-right));
   display: grid;
   gap: 0.1rem;
   min-width: 10.5rem;
@@ -18,11 +14,6 @@
   backdrop-filter: blur(8px);
 }
 
-:global(body:has(#stillwater.active)) .timer {
-  right: 50%;
-  translate: 50% 0;
-}
-
 .label {
   font-size: 0.72rem;
   font-weight: 600;
@@ -34,13 +25,6 @@
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   letter-spacing: 0.04em;
-}
-
-.simulation {
-  color: #d3d5db;
-  font-size: 0.62rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
 }
 
 .dialog {
@@ -83,11 +67,6 @@
   animation: panel-in 420ms ease-out both;
 }
 
-.panel .simulation {
-  margin-bottom: 0.8rem;
-  font-size: 0.72rem;
-}
-
 .panel h1 {
   margin: 0;
   font-size: clamp(1.45rem, 5vw, 1.9rem);
@@ -95,7 +74,7 @@
   letter-spacing: -0.025em;
 }
 
-.panel > p:not(.simulation) {
+.panel > p {
   margin-top: 0.8rem;
   color: #e5e6e9;
   line-height: 1.5;

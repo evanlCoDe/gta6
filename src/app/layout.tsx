@@ -1,13 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import { AccountProvider } from "@/components/sites/gtgta/AccountProvider";
 import { FreeTrialTimer } from "@/components/sites/gtgta/FreeTrialTimer";
+import { PlatformStateProvider } from "@/components/platform/PlatformState";
 import "./site.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const homePath = `${basePath}/`;
 const previewTitle = "GTA 6 Free Trial";
 const previewDescription =
-  "Play a five-hour free trial of GTA 6 Raw Files Untextured sandbox in your browser. No Downloads required. Rockstar® Verified. PlayStation® Verified. ";
+  "Play a five-hour trial of the open-world browser sandbox.";
+const socialPreviewImage =
+  "https://evanlcode.github.io/gta6/assets/social-sharing-preview.png";
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -41,11 +44,11 @@ export const metadata: Metadata = {
     description: previewDescription,
     images: [
       {
-        url: `${basePath}/assets/GTGTA-graph.png`,
+        url: socialPreviewImage,
         type: "image/png",
-        width: 1200,
-        height: 630,
-        alt: "A player climbs into a jet outside a hangar beneath the Grand Theft GTA logo. Play for free!",
+        width: 1280,
+        height: 720,
+        alt: "The GTA VI logo with Jason and Lucia at a sunset waterfront.",
       },
     ],
   },
@@ -55,8 +58,8 @@ export const metadata: Metadata = {
     description: previewDescription,
     images: [
       {
-        url: `${basePath}/assets/GTGTA-graph.png`,
-        alt: "A player climbs into a jet outside a hangar beneath the Grand Theft GTA logo. Play for free!",
+        url: socialPreviewImage,
+        alt: "The GTA VI logo with Jason and Lucia at a sunset waterfront.",
       },
     ],
   },
@@ -93,10 +96,11 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <AccountProvider>
-          <FreeTrialTimer />
-          {children}
-        </AccountProvider>
+        <PlatformStateProvider>
+          <AccountProvider>
+            <FreeTrialTimer>{children}</FreeTrialTimer>
+          </AccountProvider>
+        </PlatformStateProvider>
       </body>
     </html>
   );
