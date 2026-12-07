@@ -727,7 +727,8 @@
   background-position: center 60%;
 }
 
-.embeddedConsole[data-game="minecraft"] .logo {
+.embeddedConsole[data-game="minecraft"] .logo,
+.embeddedConsole[data-game="among-us"] .logo {
   border-radius: 0.65rem;
 }
 

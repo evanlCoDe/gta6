@@ -35,12 +35,14 @@ export function WelcomeDashboard({
   onSelectGame,
   onOpenLibrary,
   recentGame,
+  recentPlaytimeMs,
   saveData,
   favoriteCount,
 }: {
   onSelectGame: (id: PlatformGameId) => void;
   onOpenLibrary: () => void;
   recentGame: PlatformGame | undefined;
+  recentPlaytimeMs?: number;
   saveData: GameSaveData | null;
   favoriteCount: number;
 }) {
@@ -66,6 +68,9 @@ export function WelcomeDashboard({
             <h2>Recently played</h2>
           </div>
           <p className={styles.emptyState}>{recentGame?.title ?? "Your recent games will appear here."}</p>
+          {!!recentPlaytimeMs && (
+            <p className={styles.emptyState}>{Math.round(recentPlaytimeMs / 1000).toLocaleString()} sec played</p>
+          )}
           {(saveData?.totalPlaytimeMs ?? 0) >= 60_000 && (
             <p className={styles.emptyState}>{Math.floor((saveData?.totalPlaytimeMs ?? 0) / 60_000)} min in trial sessions</p>
           )}
@@ -152,6 +157,20 @@ export function WelcomeDashboard({
           </div>
           <p>Device details and recommendations are shown in the game&apos;s own compatibility screen.</p>
         </article>
+        {platformGames.filter((entry) => entry.welcomePreview).map((entry) => (
+          <article className={`${styles.card} ${styles.featureCard}`} key={entry.id} style={{ gridArea: "auto" }}>
+            <div className={styles.featureArtwork}>
+              <Image className={styles.featureImage} src={entry.background} alt="" fill sizes="(max-width: 760px) 100vw, 33vw" unoptimized />
+              <div className={styles.featureShade} />
+            </div>
+            <div className={styles.featureContent}>
+              <h2>{entry.title}</h2>
+              <button className={styles.featureButton} type="button" onClick={() => onSelectGame(entry.id)}>
+                View game <ArrowRight size={15} aria-hidden="true" />
+              </button>
+            </div>
+          </article>
+        ))}
       </div>
     </>
   );

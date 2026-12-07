@@ -50,6 +50,7 @@
     <button id="skip-intro" type="button">Skip intro</button>
   </section>
   <script src="../stillwater-embed.js"></script>
+  <script src="../performance-runtime.js"></script>
   <script src="index.js"></script>
   <script>
     const canvas = document.getElementById("canvas");
@@ -64,7 +65,7 @@
     const localVoice = location.origin === "http://127.0.0.1:8060";
     const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":127400016,"index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4};
     const pixelCaps = [660000, 930000, 1300000, 2150000, 3150000];
-    let preset = 2;
+    let preset = /^[0-4]$/.test(params.get("quality")) ? Number(params.get("quality")) : 2;
     let resolutionFactor = 1;
     let slowSamples = 0;
     let fastSamples = 0;
@@ -370,7 +371,7 @@
         params.get("playtest") === "npcs" ? ["--", "--npc-playtest"] :
         ["curb", "resident", "cabin", "bus", "rain", "night", "station", "warehouse-entry", "warehouse", "superstore", "equipment", "elevator", "warehouse-cart", "action-punch",
           "coast-lawn", "coast-street", "coast-drive", "coast-wheel", "coast-shop", "coast-window", "coast-phone", "coast-object", "coast-hud", "coast-pier", "coast-dive", "coast-talk"].includes(showcase) ? ["--", "--showcase", showcase] : [];
-      if (args.length && /^[0-4]$/.test(params.get("quality"))) args.push("--quality", params.get("quality"));
+      if (/^[0-4]$/.test(params.get("quality"))) args.push("--quality", params.get("quality"));
       if (params.get("benchmark") === "driving") args.push("--driving-only");
       if (!stillwaterEmbed.embedded && !diagnostic && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
         try {

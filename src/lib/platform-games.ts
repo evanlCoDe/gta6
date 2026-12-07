@@ -13,6 +13,8 @@ export type PlatformGame = {
   launchPath: string;
   available: boolean;
   featured?: boolean;
+  welcomePreview?: boolean;
+  edition?: string;
   standalone?: boolean;
   launchErrorPath?: string;
   media?: {
@@ -27,7 +29,7 @@ export type PlatformGame = {
   input: string;
 };
 
-export type PlatformGameId = "gta6-free-trial" | "mountain-drift" | "metro-rush" | "minecraft";
+export type PlatformGameId = "gta6-free-trial" | "mountain-drift" | "metro-rush" | "minecraft" | "among-us";
 
 export const platformGames: readonly PlatformGame[] = [
   {
@@ -124,6 +126,33 @@ export const platformGames: readonly PlatformGame[] = [
         { file: "windmill.png", description: "A stone windmill beside a wheat field" },
         { file: "pumpkin-field.png", description: "Pumpkins in a grassy field below a mountain" },
         { file: "cottage-sunset.png", description: "A wooden cottage and garden at sunset" },
+      ],
+    },
+  },
+  {
+    id: "among-us",
+    title: "Among Us",
+    edition: "Among Us (Browser Edition)",
+    description: "Explore a spaceship, complete tasks, uncover hidden Impostors, and survive intense emergency meetings. Play as a randomly assigned Crewmate or Impostor alongside AI-controlled bots in an offline single-player match.",
+    cover: `${basePath}/assets/among-us/logo.webp`,
+    background: `${basePath}/assets/among-us/background.jpg`,
+    genre: "Social Deduction",
+    launchPath: `${basePath}/among-us/loading.html`,
+    available: true,
+    welcomePreview: true,
+    standalone: true,
+    devices: ["Desktop"],
+    keyboard: true,
+    controller: false,
+    input: "Keyboard and mouse",
+    media: {
+      path: `${basePath}/assets/among-us/`,
+      images: [
+        { file: "amongmedia1.webp", description: "Crewmate role reveal" },
+        { file: "amongmedia2.jpg", description: "Crewmates gathering in a hallway" },
+        { file: "amongmedia3.webp", description: "A crewmate approaching a task in Storage" },
+        { file: "amongmedia4.webp", description: "Players gathered in the lobby" },
+        { file: "amongmedia5.webp", description: "An Impostor encounter" },
       ],
     },
   },

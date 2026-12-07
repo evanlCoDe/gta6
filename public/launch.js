@@ -1027,7 +1027,16 @@ function startGamePreload() {
   iframe.setAttribute('aria-hidden', 'true');
   iframe.allow = 'autoplay; fullscreen';
   iframe.allowFullscreen = true;
-  iframe.src = new URL('game/embedded.html', runtimeRoot).href;
+  const gameUrl = new URL('game/embedded.html', runtimeRoot);
+  try {
+    const mode = localStorage.getItem('platform-performance-mode');
+    if (mode === 'performance') gameUrl.searchParams.set('quality', '0');
+    else if (mode === 'balanced') gameUrl.searchParams.set('quality', '2');
+    else if (mode === 'quality') gameUrl.searchParams.set('quality', '4');
+  } catch {
+    // The game retains its built-in automatic resolution behavior.
+  }
+  iframe.src = gameUrl.href;
   playableFrame = iframe;
   iframe.addEventListener('load', () => {
     if (playableFrame !== iframe || iframe.contentWindow?.stillwaterEmbed) return;

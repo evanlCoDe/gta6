@@ -4,6 +4,7 @@ import Image from "next/image";
 import {
   ArrowRight,
   CircleUserRound,
+  Heart,
   House,
   Search,
   Settings,
@@ -34,6 +35,7 @@ import { defaultPreferences, readPreferences, usePlatformAudio, type PlatformPre
 import { GameSession } from "./GameSession";
 import { GameLibrary } from "./GameLibrary";
 import { PlatformBackgrounds } from "./PlatformBackgrounds";
+import { detectDevicePerformance, type ResolvedPerformanceMode } from "@/lib/device-performance";
 import { WelcomeDashboard } from "./WelcomeDashboard";
 import styles from "./PlatformHome.module.css";
 
@@ -84,12 +86,22 @@ function LocalClock() {
   return <time className={styles.clock}>{time}</time>;
 }
 
-function readPlatformHistory(): { favorites: PlatformGameId[]; lastGame?: PlatformGameId } {
+type PlatformHistory = {
+  favorites: PlatformGameId[];
+  lastGame?: PlatformGameId;
+  playtimeMs?: Partial<Record<PlatformGameId, number>>;
+};
+
+function readPlatformHistory(): PlatformHistory {
   try {
     const stored = JSON.parse(window.localStorage.getItem("platform-history") ?? "{}");
     return {
       favorites: platformGames.filter((game) => Array.isArray(stored?.favorites) && stored.favorites.includes(game.id)).map((game) => game.id),
       lastGame: platformGames.find((game) => game.id === stored?.lastGame)?.id,
+      playtimeMs: Object.fromEntries(platformGames.flatMap(({ id }) => {
+        const duration = stored?.playtimeMs?.[id];
+        return typeof duration === "number" && Number.isFinite(duration) && duration > 0 ? [[id, duration]] : [];
+      })),
     };
   } catch {
     return { favorites: [] };
@@ -106,7 +118,7 @@ export function PlatformHome({ preloading = false }: { preloading?: boolean }) {
   const [mediaGameId, setMediaGameId] = useState<PlatformGameId>("gta6-free-trial");
   const mediaGame = platformGames.find((game) => game.id === mediaGameId);
   const [session, setSession] = useState<PlatformGame | null>(null);
-  const [history, setHistory] = useState<{ favorites: PlatformGameId[]; lastGame?: PlatformGameId }>({ favorites: [] });
+  const [history, setHistory] = useState<PlatformHistory>({ favorites: [] });
   const recentGame = platformGames.find((game) => game.id === history.lastGame);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [query, setQuery] = useState("");
@@ -117,6 +129,7 @@ export function PlatformHome({ preloading = false }: { preloading?: boolean }) {
     () => false,
   );
   const reducedMotion = preferences.motion === "system" ? systemReducedMotion : preferences.motion === "reduce";
+  const [performanceMode, setPerformanceMode] = useState<ResolvedPerformanceMode>("balanced");
   const playSound = usePlatformAudio(preferences, !preloading && !session);
   const [fullscreen, setFullscreen] = useState(false);
   const [fullscreenMessage, setFullscreenMessage] = useState("");
@@ -138,6 +151,21 @@ export function PlatformHome({ preloading = false }: { preloading?: boolean }) {
     });
     return () => window.cancelAnimationFrame(frame);
   }, []);
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      setPerformanceMode(detectDevicePerformance(preferences.performance).mode);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [preferences.performance]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("platform-performance-mode", performanceMode);
+    } catch {
+      // The selected mode still applies to the platform session.
+    }
+  }, [performanceMode]);
 
   useEffect(() => {
     function updateSaveDetails() {
@@ -245,6 +273,13 @@ export function PlatformHome({ preloading = false }: { preloading?: boolean }) {
 
   function launch(game: PlatformGame) {
     if (session) return;
+    const mode = detectDevicePerformance(preferences.performance).mode;
+    setPerformanceMode(mode);
+    try {
+      window.localStorage.setItem("platform-performance-mode", mode);
+    } catch {
+      // The selected mode still applies to this game session.
+    }
     playSound("confirm");
     updateHistory({ ...history, lastGame: game.id });
     setSession(game);
@@ -285,14 +320,16 @@ export function PlatformHome({ preloading = false }: { preloading?: boolean }) {
     <>
       <main
         inert={Boolean(session)}
+        data-among-us-session={session?.id === "among-us" || undefined}
         className={styles.platform}
         data-visible={visible || undefined}
         data-reduced-motion={reducedMotion || undefined}
         data-motion-preference={preferences.motion}
+        data-performance-mode={performanceMode}
         data-preloading={preloading || undefined}
         aria-label={platformAssets.name ?? "Gaming platform home"}
       >
-        <PlatformBackgrounds selection={tab === "media" ? "welcome" : selection} />
+        <PlatformBackgrounds selection={tab === "media" ? "welcome" : selection} active={!preloading && !session} />
         <header className={styles.header}>
           <nav className={styles.tabs} aria-label="Platform sections">
             {platformAssets.logo && (
@@ -394,6 +431,9 @@ export function PlatformHome({ preloading = false }: { preloading?: boolean }) {
                       />
                     )}
                   </span>
+                  {tile.id === "among-us" && history.favorites.includes(tile.id) && (
+                    <Heart className={styles.libraryFavorite} size={16} fill="currentColor" aria-hidden="true" />
+                  )}
                   <span className={styles.tileName}>{tile.title}</span>
                 </button>
               );
@@ -421,6 +461,7 @@ export function PlatformHome({ preloading = false }: { preloading?: boolean }) {
               <WelcomeDashboard
                 onSelectGame={selectTile}
                 recentGame={recentGame}
+                recentPlaytimeMs={recentGame ? history.playtimeMs?.[recentGame.id] : undefined}
                 saveData={saveData}
                 favoriteCount={history.favorites.length}
                 onOpenLibrary={() => selectTile("library")}
@@ -545,6 +586,20 @@ export function PlatformHome({ preloading = false }: { preloading?: boolean }) {
                   <option value="full">Full motion</option>
                 </select>
               </label>
+              <label className={styles.settingRow}>
+                <strong>Performance</strong>
+                <select value={preferences.performance} onChange={(event) => {
+                  const value = event.target.value;
+                  if (value === "automatic" || value === "performance" || value === "balanced" || value === "quality") {
+                    savePreferences({ performance: value });
+                  }
+                }}>
+                  <option value="automatic">Automatic — Recommended</option>
+                  <option value="performance">Performance Mode</option>
+                  <option value="balanced">Balanced Mode</option>
+                  <option value="quality">High Quality Mode</option>
+                </select>
+              </label>
               <button className={styles.settingButton} type="button" onClick={() => void toggleFullscreen()}>
                 <span>Display</span>
                 <strong>{fullscreen ? "Exit fullscreen" : "Enter fullscreen"}</strong>
@@ -580,9 +635,19 @@ export function PlatformHome({ preloading = false }: { preloading?: boolean }) {
         </dialog>
         <AccountDialog view={accountView} onClose={() => setAccountView(null)} onViewChange={setAccountView} />
       </main>
-      {session && <GameSession game={session} reducedMotion={reducedMotion} onReturn={() => {
+      {session && <GameSession game={session} reducedMotion={reducedMotion} performanceMode={performanceMode} onRetryPerformance={() => savePreferences({ performance: "performance" })} onReturn={(playtimeMs) => {
+        if (playtimeMs > 0) {
+          updateHistory({
+            ...history,
+            playtimeMs: {
+              ...history.playtimeMs,
+              [session.id]: (history.playtimeMs?.[session.id] ?? 0) + playtimeMs,
+            },
+          });
+        }
         playSound("back");
         setSession(null);
+        if (session.id === "among-us") setSelection("welcome");
         requestAnimationFrame(() => rail.current?.querySelector<HTMLButtonElement>("[data-selected]")?.focus({ preventScroll: true }));
       }} />}
     </>

@@ -51,6 +51,7 @@ test("startup rotates platform inspirations in order and keeps the prefix statio
 test("platform navigation, search, settings, library and media keep one top-level URL", async (context) => {
   const page = await browserPage(context);
   await welcome(page);
+  assert.equal(await page.locator("iframe").count(), 0);
   const initialUrl = page.url();
   let navigations = 0;
   page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) navigations++; });
@@ -67,6 +68,8 @@ test("platform navigation, search, settings, library and media keep one top-leve
   await page.getByRole("heading", { name: "Metro Rush", exact: true }).waitFor();
   await page.keyboard.press("ArrowRight");
   await page.getByRole("heading", { name: "Minecraft", exact: true }).waitFor();
+  await page.keyboard.press("ArrowRight");
+  await page.getByRole("heading", { name: "Among Us", exact: true }).waitFor();
   await page.keyboard.press("ArrowRight");
   await page.getByRole("heading", { name: "Game library", exact: true }).waitFor();
   const gtaCard = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "GTA 6 Free Trial", exact: true }) });
@@ -241,4 +244,93 @@ test("Mountain Drift shows the supplied error screen and retries a failed launch
   await session.getByText("Loading Mountain Drift", { exact: true }).waitFor();
   await page.getByRole("button", { name: "Home", exact: true }).click();
   await page.locator("iframe[title='Mountain Drift gameplay']").waitFor({ state: "detached" });
+});
+
+test("Among Us launches on demand, runs an offline bot match, and releases its frames", async (context) => {
+  const page = await browserPage(context, { ...baseOptions, deviceScaleFactor: 2 }, () => {
+    Object.defineProperty(navigator, "hardwareConcurrency", { value: 2 });
+    Object.defineProperty(navigator, "deviceMemory", { value: 2 });
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...args) {
+      window.testAudioStarts = (window.testAudioStarts ?? 0) + 1;
+      return start.apply(this, args);
+    };
+  });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+  const initialUrl = page.url();
+  const runtimeRequests = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.includes("/among-us/") && !new URL(request.url()).pathname.includes("/assets/")) {
+      runtimeRequests.push(request.url());
+    }
+  });
+
+  await welcome(page);
+  const preview = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Among Us", exact: true }) });
+  await preview.getByRole("button", { name: "View game" }).click();
+  const panel = page.getByRole("region", { name: "Among Us", exact: true });
+  await panel.getByText("Pre-Intalled (Ready to Play)", { exact: true }).waitFor();
+  await page.locator('[data-active] img[src*="/among-us/background.jpg"]').waitFor({ state: "attached" });
+  await page.locator('[data-tile="library"]').click();
+  const library = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Among Us", exact: true }) });
+  await library.getByRole("button", { name: "Add favorite" }).click();
+  assert.equal(await library.locator('svg[class*="libraryFavorite"]').count(), 1);
+  assert.equal(await tile(page, "Among Us").locator('svg[fill="currentColor"]').count(), 1);
+  await tile(page, "Among Us").click();
+  await panel.getByRole("button", { name: "More options" }).click();
+  await page.getByRole("dialog", { name: "Game options" }).getByRole("button", { name: "View media" }).click();
+  await page.getByRole("button", { name: /Open screenshot 5/ }).waitFor();
+  assert.equal(await page.locator('img[src*="/among-us/amongmedia"]').count(), 5);
+  await tile(page, "Among Us").click();
+  assert.deepEqual(runtimeRequests, []);
+  assert.equal(await page.locator("iframe").count(), 0);
+
+  await panel.getByRole("button", { name: "Play", exact: true }).click();
+  const loader = page.frameLocator('iframe[title="Among Us gameplay"]');
+  await loader.locator("#ready").click({ timeout: 20_000 });
+  const game = loader.frameLocator("#game");
+  await game.locator("#start").click();
+  await game.locator("#hud.show").waitFor({ timeout: 20_000 });
+  const canvas = game.locator("#world");
+  const before = await canvas.evaluate(() => window.__amongState());
+  assert.equal(before.phase, "play");
+  assert.equal(before.players.filter((player) => player.imp).length, 1);
+  assert.ok(await canvas.evaluate((element) => window.amongRuntime.performance && element.width / innerWidth < .8));
+  assert.ok(await canvas.evaluate(() => window.testAudioStarts > 0));
+
+  await page.keyboard.down("a");
+  await page.waitForTimeout(450);
+  await page.keyboard.up("a");
+  const after = await canvas.evaluate(() => window.__amongState());
+  assert.ok(after.players[0].x < before.players[0].x);
+  await game.locator("#mapBtn").click();
+  await game.locator("#pauseBtn").click();
+  await game.locator("#resume").click();
+  await page.getByRole("button", { name: "Fullscreen", exact: true }).click();
+  await page.waitForFunction(() => document.fullscreenElement !== null);
+
+  await page.getByRole("button", { name: "Home", exact: true }).click();
+  await page.locator("iframe").waitFor({ state: "detached" });
+  await welcome(page);
+  assert.ok(!page.frames().some((frame) => frame.url().includes("/among-us/")));
+  const history = await page.evaluate(() => JSON.parse(localStorage.getItem("platform-history")));
+  assert.equal(history.lastGame, "among-us");
+  assert.ok(history.playtimeMs["among-us"] > 0);
+  assert.equal(page.url(), initialUrl);
+  assert.equal(page.context().pages().length, 1);
+
+  const gamePath = "**/among-us/game.html";
+  await page.route(gamePath, (route) => route.fulfill({
+    contentType: "text/html",
+    body: '<script>parent.postMessage({channel:"among-us-game",type:"failed"},location.origin)</script>',
+  }));
+  await tile(page, "Among Us").click();
+  await panel.getByRole("button", { name: "Play", exact: true }).click();
+  await page.getByRole("heading", { name: "UNABLE TO START GAME" }).waitFor();
+  await page.unroute(gamePath);
+  await page.getByRole("button", { name: "Retry in Performance Mode" }).click();
+  await loader.locator("#ready").waitFor({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Home", exact: true }).click();
+  await page.locator("iframe").waitFor({ state: "detached" });
 });

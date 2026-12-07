@@ -39,6 +39,22 @@
   background: #06102c;
 }
 
+.backdrop[data-paused] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.platform[data-performance-mode="performance"] .backdrop,
+.platform[data-performance-mode="performance"] .backgroundLayer,
+.platform[data-performance-mode="performance"] .ambient,
+.platform[data-performance-mode="performance"] .stars {
+  animation: none !important;
+  transition-duration: 120ms !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+
 .backgroundLayer {
   opacity: 0;
   transform: scale(1.015);
@@ -937,6 +953,53 @@
   animation: none;
 }
 
+.gameErrorBackdrop {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: #050915cc;
+  backdrop-filter: blur(14px);
+  pointer-events: none;
+}
+
+.gameErrorPanel {
+  width: min(31rem, 92vw);
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border: 1px solid #ffffff26;
+  border-radius: 1rem;
+  background: linear-gradient(145deg, #111a32f2, #090e20f2);
+  box-shadow: 0 1.5rem 5rem #0008;
+  text-align: left;
+  pointer-events: auto;
+}
+
+.gameErrorPanel h2 {
+  margin: 0.35rem 0 1rem;
+  font-size: clamp(1.35rem, 4vw, 2rem);
+  letter-spacing: 0.04em;
+}
+
+.gameErrorPanel > p:not(.eyebrow) {
+  color: #e4ebffc7;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.gameErrorActions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 1.25rem;
+}
+
+.gameErrorActions .featureButton {
+  min-height: 2.55rem;
+}
+
 .dialog[open] {
   animation: content-arrive 180ms ease both;
 }
@@ -973,4 +1036,8 @@
 .session:has(.sessionToolbar) iframe {
   flex: 1;
   min-height: 0;
+}
+
+.platform[data-among-us-session] * {
+  animation-play-state: paused;
 }

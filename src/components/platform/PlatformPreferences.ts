@@ -8,6 +8,7 @@ export const defaultPreferences = {
   musicVolume: 0,
   sounds: true,
   motion: "system" as "system" | "reduce" | "full",
+  performance: "automatic" as "automatic" | "performance" | "balanced" | "quality",
   keyboard: true,
   controller: true,
 };
@@ -26,6 +27,9 @@ export function readPreferences(): PlatformPreferences {
       if (typeof saved?.[key] === "boolean") result[key] = saved[key];
     }
     if (saved?.motion === "reduce" || saved?.motion === "full") result.motion = saved.motion;
+    if (saved?.performance === "automatic" || saved?.performance === "performance" || saved?.performance === "balanced" || saved?.performance === "quality") {
+      result.performance = saved.performance;
+    }
     return result;
   } catch {
     return defaultPreferences;

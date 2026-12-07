@@ -3,14 +3,14 @@ import { useState } from "react";
 import { platformGames, welcomeBackground, type PlatformSelection } from "@/lib/platform-games";
 import styles from "./PlatformHome.module.css";
 
-export function PlatformBackgrounds({ selection }: { selection: PlatformSelection }) {
+export function PlatformBackgrounds({ selection, active = true }: { selection: PlatformSelection; active?: boolean }) {
   const activeBackground = platformGames.find((game) => game.id === selection)?.background ??
     welcomeBackground;
   const [loaded, setLoaded] = useState<ReadonlySet<string>>(() => new Set());
   const backgrounds = Array.from(new Set([welcomeBackground, ...platformGames.map((game) => game.background)]));
 
   return (
-    <div className={styles.backdrop} aria-hidden="true">
+    <div className={styles.backdrop} data-paused={active ? undefined : ""} aria-hidden="true">
       {backgrounds.map((background) => (
         <div
           className={styles.backgroundLayer}

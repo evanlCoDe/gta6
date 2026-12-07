@@ -19,7 +19,7 @@ export function StandaloneGameHome({ game, onLaunch, onMedia }: {
         <GameInfoPanel
           title={game.title}
           status="Pre-Intalled (Ready to Play)"
-          description={game.description}
+          description={game.edition ? `${game.edition}. ${game.description}` : game.description}
           logo={game.cover}
           onPlay={onLaunch}
           onOptions={() => options.current?.showModal()}
@@ -31,6 +31,7 @@ export function StandaloneGameHome({ game, onLaunch, onMedia }: {
         </button>
         <h2 id="standalone-game-options">Game options</h2>
         <div className={styles.panelStack}>
+          {game.edition && <p>{game.genre} · Web Browser · Free</p>}
           <p>{game.input}</p>
           {game.media && (
             <button type="button" className={styles.secondary} onClick={() => {
