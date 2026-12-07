@@ -66,6 +66,8 @@ test("platform navigation, search, settings, library and media keep one top-leve
   await page.keyboard.press("ArrowRight");
   await page.getByRole("heading", { name: "Metro Rush", exact: true }).waitFor();
   await page.keyboard.press("ArrowRight");
+  await page.getByRole("heading", { name: "Minecraft", exact: true }).waitFor();
+  await page.keyboard.press("ArrowRight");
   await page.getByRole("heading", { name: "Game library", exact: true }).waitFor();
   const gtaCard = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "GTA 6 Free Trial", exact: true }) });
   await gtaCard.getByRole("button", { name: "Add favorite" }).click();

@@ -727,6 +727,10 @@
   background-position: center 60%;
 }
 
+.embeddedConsole[data-game="minecraft"] .logo {
+  border-radius: 0.65rem;
+}
+
 @media (max-width: 68.75rem) {
   .singlePanelStage .details {
     width: min(100%, clamp(18.97rem, calc(7vw + 15.6rem), 20.42rem));

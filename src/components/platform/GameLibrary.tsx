@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Heart } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { FREE_TRIAL_CHANGED_EVENT, readFreeTrialState } from "@/lib/free-trial";
 import { platformGames, type PlatformGame, type PlatformGameId, type PlatformSelection } from "@/lib/platform-games";
@@ -68,6 +68,9 @@ export function GameLibrary({
       </div>
       {results.map((game) => (
         <article className={styles.libraryGame} key={game.id}>
+          {favorites.includes(game.id) && (
+            <Heart className={styles.libraryFavorite} size={18} fill="currentColor" aria-hidden="true" />
+          )}
           <span className={styles.libraryCover}>
             <Image src={game.cover} alt="" fill sizes="112px" unoptimized />
           </span>

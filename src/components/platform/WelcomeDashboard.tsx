@@ -96,7 +96,10 @@ export function WelcomeDashboard({
           <div className={styles.featureContent}>
             <span className={styles.featureTag}>FEATURED GAME</span>
             <h2>{game.title}</h2>
-            <p>Explore the open-world sandbox in your browser.</p>
+            <p className={styles.featureLicenses}>
+              PlayStation® Licensed<br />
+              Rockstar® Licensed
+            </p>
             <button className={styles.featureButton} type="button" onClick={() => onSelectGame(game.id)}>
               View game <ArrowRight size={15} aria-hidden="true" />
             </button>

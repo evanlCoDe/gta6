@@ -444,6 +444,10 @@
   line-height: 1.45;
 }
 
+.featureContent .featureLicenses {
+  color: #86efac;
+}
+
 .featureButton {
   margin-top: 0.85rem;
   padding: 0.5rem 0.8rem;
@@ -540,6 +544,7 @@
 }
 
 .libraryGame {
+  position: relative;
   display: flex;
   width: min(100%, 25rem);
   align-items: center;
@@ -558,8 +563,17 @@
 }
 
 .libraryGame h2 {
+  padding-inline-end: 1.5rem;
   font-size: 0.95rem;
   font-weight: 650;
+}
+
+.libraryFavorite {
+  position: absolute;
+  inset-block-start: 0.7rem;
+  inset-inline-end: 0.7rem;
+  color: #ff79b0;
+  pointer-events: none;
 }
 
 .libraryGame p {

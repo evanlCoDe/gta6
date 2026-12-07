@@ -27,7 +27,7 @@ export type PlatformGame = {
   input: string;
 };
 
-export type PlatformGameId = "gta6-free-trial" | "mountain-drift" | "metro-rush";
+export type PlatformGameId = "gta6-free-trial" | "mountain-drift" | "metro-rush" | "minecraft";
 
 export const platformGames: readonly PlatformGame[] = [
   {
@@ -89,6 +89,43 @@ export const platformGames: readonly PlatformGame[] = [
     keyboard: true,
     controller: false,
     input: "Keyboard and touch controls",
+    media: {
+      path: `${basePath}/assets/metro-rush/`,
+      credit: "Subway Surfers reference screenshots · SYBO Games",
+      images: [
+        { file: "desert-rails.webp", description: "A runner on train roofs approaching a desert saloon" },
+        { file: "canal-hoverboard.webp", description: "A hoverboard rider crossing train cars beside a canal" },
+        { file: "festival-trains.webp", description: "A runner in a green suit under colorful festival banners" },
+        { file: "neon-tracks.webp", description: "A runner collecting coins above neon-lit city tracks" },
+      ],
+    },
+  },
+  {
+    id: "minecraft",
+    title: "Minecraft",
+    description: "Explore a vast 3D block world, mine resources, build incredible structures, and unleash your creativity in Minecraft, playable directly in your browser.",
+    cover: `${basePath}/assets/minecraft/logo.png`,
+    background: `${basePath}/assets/minecraft/jungle-sunset.png`,
+    genre: "Open-world sandbox",
+    launchPath: `${basePath}/minecraft/loading.html`,
+    available: true,
+    standalone: true,
+    devices: ["Desktop"],
+    keyboard: true,
+    controller: false,
+    input: "Keyboard and mouse recommended",
+    media: {
+      path: `${basePath}/assets/minecraft/`,
+      images: [
+        { file: "cherry-grove.png", description: "Pink cherry trees around a river and hillside build" },
+        { file: "grassy-coast.png", description: "A grassy shoreline with an axe in the foreground" },
+        { file: "riverside-sunset.png", description: "Wooden steps beside a river at sunset" },
+        { file: "underwater-ravine.png", description: "An underwater ravine lit by a glowing block" },
+        { file: "windmill.png", description: "A stone windmill beside a wheat field" },
+        { file: "pumpkin-field.png", description: "Pumpkins in a grassy field below a mountain" },
+        { file: "cottage-sunset.png", description: "A wooden cottage and garden at sunset" },
+      ],
+    },
   },
 ];
 

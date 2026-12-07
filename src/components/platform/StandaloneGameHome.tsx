@@ -14,7 +14,7 @@ export function StandaloneGameHome({ game, onLaunch, onMedia }: {
   const options = useRef<HTMLDialogElement>(null);
 
   return (
-    <section className={`${styles.console} ${styles.embeddedConsole}`} aria-label={game.title}>
+    <section className={`${styles.console} ${styles.embeddedConsole}`} aria-label={game.title} data-game={game.id}>
       <div className={`${styles.stage} ${styles.singlePanelStage}`}>
         <GameInfoPanel
           title={game.title}
