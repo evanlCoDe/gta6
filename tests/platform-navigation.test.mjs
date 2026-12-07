@@ -122,7 +122,7 @@ test("full HOT badge overlaps the card at phone size and the layout fits", async
   assert.ok(geometry.fits);
 });
 
-test("Play starts one existing runtime, returns in place, and handles expiry", async (context) => {
+test("Play pauses within a visit, handles expiry, and starts fresh on reload", async (context) => {
   const page = await browserPage(context);
   await welcome(page);
   const initialUrl = page.url();
@@ -150,22 +150,34 @@ test("Play starts one existing runtime, returns in place, and handles expiry", a
   await runtime.locator("#game").waitFor();
   await runtime.getByRole("button", { name: "Home", exact: true }).click();
   await session.waitFor({ state: "detached" });
-  const trial = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), trialKey);
+  const trial = await page.evaluate(() => window.__gtgtaFreeTrial);
   assert.equal(trial.status, "paused");
   assert.ok(trial.remainingMs > 4.9 * 60 * 60 * 1000);
   assert.equal(await tile(page, "GTA 6 Free Trial").getAttribute("aria-pressed"), "true");
 
   await launch();
-  await page.evaluate((key) => {
-    localStorage.setItem(key, JSON.stringify({ status: "running", expiresAt: Date.now() - 1 }));
-  }, trialKey);
+  await page.evaluate(() => {
+    window.__gtgtaFreeTrial = { status: "running", expiresAt: Date.now() - 1 };
+  });
   const expired = runtime.getByRole("dialog", { name: "Free Trial Ended" });
   await expired.waitFor();
   assert.doesNotMatch(await expired.innerText(), /fan[- ]?made|simulation/i);
   await runtime.getByRole("link", { name: "Home", exact: true }).click();
   await session.waitFor({ state: "detached" });
-  assert.deepEqual(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), trialKey), { status: "paused", remainingMs: 0 });
+  assert.deepEqual(await page.evaluate(() => window.__gtgtaFreeTrial), { status: "paused", remainingMs: 0 });
+  assert.equal(await page.evaluate((key) => localStorage.getItem(key), trialKey), null);
   assert.equal(page.url(), initialUrl);
+
+  await page.evaluate((key) => {
+    localStorage.setItem(key, JSON.stringify({ status: "paused", remainingMs: 0 }));
+  }, trialKey);
+  await page.reload();
+  await welcome(page);
+  await tile(page, "GTA 6 Free Trial").click();
+  await launch();
+  await timer.waitFor();
+  const freshTrial = await page.evaluate(() => window.__gtgtaFreeTrial.expiresAt - Date.now());
+  assert.ok(freshTrial > 4.99 * 60 * 60 * 1000 && freshTrial <= 5 * 60 * 60 * 1000);
 });
 
 

@@ -4,11 +4,11 @@ import { requestPlatformReturn } from "@/lib/platform-session";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import {
-  FREE_TRIAL_CHANGED_EVENT,
   FREE_TRIAL_EXPIRED_EVENT,
-  FREE_TRIAL_EXPIRATION_KEY,
   readFreeTrialState,
   setFreeTrialRouteActive,
+  startFreeTrial,
+  subscribeToFreeTrial,
 } from "@/lib/free-trial";
 import styles from "./FreeTrialTimer.module.css";
 
@@ -55,56 +55,43 @@ export function FreeTrialTimer({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
-  const [storageError, setStorageError] = useState(false);
   const isGameRoute = pathname?.replace(/\/+$/, "").endsWith("/play") ?? false;
   const isExpired = isGameRoute && remaining !== null && remaining <= 0;
 
   useEffect(() => {
     function update() {
-      try {
-        const state = readFreeTrialState();
-        setRemaining(state === null
-          ? null
-          : state.status === "running"
-            ? Math.max(0, state.expiresAt - Date.now())
-            : state.remainingMs);
-        setStorageError(false);
-      } catch {
-        setStorageError(true);
-      }
+      const state = readFreeTrialState();
+      setRemaining(state === null
+        ? null
+        : state.status === "running"
+          ? Math.max(0, state.expiresAt - Date.now())
+          : state.remainingMs);
     }
 
     function syncRouteActivity() {
-      try {
-        setFreeTrialRouteActive(isGameRoute);
-        update();
-      } catch {
-        setStorageError(true);
+      if (isGameRoute) {
+        startFreeTrial();
+        setFreeTrialRouteActive(true);
       }
-    }
-
-    function onStorage(event: StorageEvent) {
-      if (event.key === FREE_TRIAL_EXPIRATION_KEY || event.key === null) update();
+      update();
     }
 
     syncRouteActivity();
     const interval = isGameRoute ? window.setInterval(update, 1000) : null;
-    window.addEventListener("storage", onStorage);
-    window.addEventListener(FREE_TRIAL_CHANGED_EVENT, update);
+    const unsubscribe = subscribeToFreeTrial(update);
     window.addEventListener("pageshow", syncRouteActivity);
     document.addEventListener("visibilitychange", update);
 
     return () => {
       if (interval !== null) window.clearInterval(interval);
-      window.removeEventListener("storage", onStorage);
-      window.removeEventListener(FREE_TRIAL_CHANGED_EVENT, update);
+      unsubscribe();
       window.removeEventListener("pageshow", syncRouteActivity);
       document.removeEventListener("visibilitychange", update);
     };
   }, [isGameRoute]);
 
   useEffect(() => {
-    if (!isExpired || storageError) return;
+    if (!isExpired) return;
 
     window.__gtgtaTrialExpired = true;
     document.querySelectorAll<HTMLMediaElement>("audio, video").forEach((media) => media.pause());
@@ -126,20 +113,12 @@ export function FreeTrialTimer({ children }: { children: ReactNode }) {
       document.removeEventListener("keyup", blockGameplayInput, true);
       if (activeDialog?.open) activeDialog.close();
     };
-  }, [isExpired, storageError]);
+  }, [isExpired]);
 
   return (
-    <RemainingTrialTime.Provider value={isGameRoute && !storageError ? remaining : null}>
+    <RemainingTrialTime.Provider value={isGameRoute ? remaining : null}>
       {children}
-      {storageError && isGameRoute ? (
-        <dialog className={styles.dialog} open aria-labelledby="trial-error-title">
-          <section className={styles.panel}>
-            <h1 id="trial-error-title">Free Trial Timer Unavailable</h1>
-            <p>Enable browser storage and return to the home screen to launch the game.</p>
-            <a className={styles.homeButton} href={homeHref} onClick={returnToPlatform}>Home</a>
-          </section>
-        </dialog>
-      ) : isExpired && (
+      {isExpired && (
         <dialog
           ref={dialog}
           className={styles.dialog}

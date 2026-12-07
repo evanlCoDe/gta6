@@ -1,5 +1,4 @@
 export const FREE_TRIAL_DURATION_MS = 5 * 60 * 60 * 1000;
-export const FREE_TRIAL_EXPIRATION_KEY = "grand-theft-gta.free-trial.expires-at";
 export const FREE_TRIAL_CHANGED_EVENT = "gtgta:free-trial-changed";
 export const FREE_TRIAL_EXPIRED_EVENT = "gtgta:free-trial-expired";
 
@@ -7,57 +6,36 @@ export type FreeTrialState =
   | { status: "running"; expiresAt: number }
   | { status: "paused"; remainingMs: number };
 
-function isTimestamp(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+declare global {
+  interface Window {
+    __gtgtaFreeTrial?: FreeTrialState;
+  }
 }
 
-export function writeFreeTrialState(state: FreeTrialState) {
-  window.localStorage.setItem(FREE_TRIAL_EXPIRATION_KEY, JSON.stringify(state));
-  window.dispatchEvent(new Event(FREE_TRIAL_CHANGED_EVENT));
+function trialWindow() {
+  const top = window.top;
+  try {
+    if (top?.location.origin === window.location.origin) return top;
+  } catch {
+    // An externally embedded game keeps its own trial.
+  }
+  return window;
+}
+
+function writeFreeTrialState(state: FreeTrialState) {
+  const owner = trialWindow();
+  owner.__gtgtaFreeTrial = state;
+  owner.dispatchEvent(new Event(FREE_TRIAL_CHANGED_EVENT));
+}
+
+export function subscribeToFreeTrial(update: () => void) {
+  const owner = trialWindow();
+  owner.addEventListener(FREE_TRIAL_CHANGED_EVENT, update);
+  return () => owner.removeEventListener(FREE_TRIAL_CHANGED_EVENT, update);
 }
 
 export function readFreeTrialState(): FreeTrialState | null {
-  const savedState = window.localStorage.getItem(FREE_TRIAL_EXPIRATION_KEY);
-  if (savedState === null) return null;
-
-  const legacyExpiration = Number(savedState);
-  if (Number.isSafeInteger(legacyExpiration) && legacyExpiration > 0) {
-    return { status: "running", expiresAt: legacyExpiration };
-  }
-
-  let state: unknown;
-  try {
-    state = JSON.parse(savedState);
-  } catch {
-    throw new Error("The saved free-trial state is invalid.");
-  }
-
-  if (
-    typeof state === "object" &&
-    state !== null &&
-    "status" in state &&
-    state.status === "running" &&
-    "expiresAt" in state &&
-    isTimestamp(state.expiresAt)
-  ) {
-    return { status: "running", expiresAt: state.expiresAt };
-  }
-
-  if (
-    typeof state === "object" &&
-    state !== null &&
-    "status" in state &&
-    state.status === "paused" &&
-    "remainingMs" in state &&
-    typeof state.remainingMs === "number" &&
-    Number.isFinite(state.remainingMs) &&
-    state.remainingMs >= 0 &&
-    state.remainingMs <= FREE_TRIAL_DURATION_MS
-  ) {
-    return { status: "paused", remainingMs: state.remainingMs };
-  }
-
-  throw new Error("The saved free-trial state is invalid.");
+  return trialWindow().__gtgtaFreeTrial ?? null;
 }
 
 export function startFreeTrial() {

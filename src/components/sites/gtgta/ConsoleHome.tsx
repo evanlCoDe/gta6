@@ -6,7 +6,6 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent } from "react";
-import { startFreeTrial } from "@/lib/free-trial";
 import { AccountDialog, AccountNotice, type AccountDialogView } from "./AccountDialog";
 import { useAccount } from "./AccountProvider";
 import { GameInfoPanel } from "./GameInfoPanel";
@@ -94,7 +93,6 @@ export function ConsoleHome({
   const [accountActionError, setAccountActionError] = useState("");
   const [fullscreen, setFullscreen] = useState(false);
   const [displayMessage, setDisplayMessage] = useState("");
-  const [launchMessage, setLaunchMessage] = useState("");
   const time = useSyncExternalStore(subscribeToClock, () => formatTime.format(Date.now()), () => "");
 
   const hasSearchMatch = gameTitle.toLowerCase().includes(query.trim().toLowerCase());
@@ -197,17 +195,10 @@ export function ConsoleHome({
   }
 
   function openCompatibility() {
-    setLaunchMessage("");
     compatibilityDialog.current?.showModal();
   }
 
   function launchGame() {
-    try {
-      startFreeTrial();
-    } catch {
-      setLaunchMessage("The trial timer could not be saved. Enable browser storage and try again.");
-      return;
-    }
     compatibilityDialog.current?.close();
     if (onLaunch) onLaunch();
     else window.location.assign(playHref);
@@ -480,7 +471,6 @@ export function ConsoleHome({
           <p>Gameplay performance may vary depending on your device, browser, browser version, graphics capabilities, available memory, and internet connection.</p>
           <p>Smooth gameplay is not guaranteed on every device.</p>
         </div>
-        {launchMessage && <p className={styles.launchMessage} role="alert">{launchMessage}</p>}
         <button type="button" className={styles.primary} onClick={launchGame}>Continue</button>
       </dialog>
     </ConsoleRoot>

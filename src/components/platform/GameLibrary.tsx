@@ -1,18 +1,9 @@
 import Image from "next/image";
 import { ArrowRight, Heart } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
-import { FREE_TRIAL_CHANGED_EVENT, readFreeTrialState } from "@/lib/free-trial";
+import { readFreeTrialState, subscribeToFreeTrial } from "@/lib/free-trial";
 import { platformGames, type PlatformGame, type PlatformGameId, type PlatformSelection } from "@/lib/platform-games";
 import styles from "./PlatformHome.module.css";
-
-function subscribeToTrial(update: () => void) {
-  window.addEventListener("storage", update);
-  window.addEventListener(FREE_TRIAL_CHANGED_EVENT, update);
-  return () => {
-    window.removeEventListener("storage", update);
-    window.removeEventListener(FREE_TRIAL_CHANGED_EVENT, update);
-  };
-}
 
 function trialSeconds() {
   try {
@@ -39,7 +30,7 @@ export function GameLibrary({
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("title");
-  const remaining = useSyncExternalStore(subscribeToTrial, trialSeconds, () => null);
+  const remaining = useSyncExternalStore(subscribeToFreeTrial, trialSeconds, () => null);
 
   const results = platformGames.filter((game) =>
     game.title.toLowerCase().includes(query.trim().toLowerCase()) &&

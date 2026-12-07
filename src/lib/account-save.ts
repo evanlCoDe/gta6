@@ -5,11 +5,6 @@ import {
   type DocumentData,
 } from "firebase/firestore";
 import type { AccountUser } from "./firebase-client";
-import {
-  readFreeTrialState,
-  type FreeTrialState,
-  writeFreeTrialState,
-} from "./free-trial";
 import { getFirebaseDatabase, isFirebaseConfigured } from "./firebase-client";
 
 const guestSaveKey = "grand-theft-gta.save.guest.v1";
@@ -34,7 +29,7 @@ export type GameSaveData = {
   progressUpdatedAt: number;
   settings: Record<string, string>;
   settingsUpdatedAt: number;
-  trial: FreeTrialState | null;
+  trial: null;
   achievements: string[];
   totalPlaytimeMs: number;
   playtimeByDevice: Record<string, number>;
@@ -130,14 +125,13 @@ function applySettings(settings: Record<string, string>) {
 export function readGameSave(accountId: string | null): GameSaveData {
   const saved = readStoredSave(accountId);
   const currentSettings = readCurrentSettings(accountId);
-  const trial = readFreeTrialState();
   return {
     ...saved,
     settings: { ...saved.settings, ...currentSettings },
     settingsUpdatedAt: Object.keys(currentSettings).length > 0
       ? Math.max(saved.settingsUpdatedAt, Date.now())
       : saved.settingsUpdatedAt,
-    trial: trial ?? saved.trial,
+    trial: null,
   };
 }
 
@@ -202,11 +196,6 @@ export function setSavedSettings(accountId: string | null, key: string, value: s
   if (accountId !== null) window.localStorage.setItem(key, value);
 }
 
-function remainingTrialMs(trial: FreeTrialState | null, now: number) {
-  if (!trial) return null;
-  return trial.status === "running" ? Math.max(0, trial.expiresAt - now) : trial.remainingMs;
-}
-
 function mergeSaveData(...values: GameSaveData[]): GameSaveData {
   const now = Date.now();
   const merged = emptySave();
@@ -231,15 +220,6 @@ function mergeSaveData(...values: GameSaveData[]): GameSaveData {
   merged.totalPlaytimeMs = Object.values(merged.playtimeByDevice)
     .reduce((total, playtimeMs) => total + playtimeMs, 0);
 
-  const trialRemaining = values
-    .map((data) => remainingTrialMs(data.trial, now))
-    .filter((remaining): remaining is number => remaining !== null);
-  if (trialRemaining.length > 0) {
-    const remainingMs = Math.min(...trialRemaining);
-    merged.trial = values.some((data) => data.trial?.status === "running")
-      ? { status: "running", expiresAt: now + remainingMs }
-      : { status: "paused", remainingMs };
-  }
   merged.updatedAt = now;
   return merged;
 }
@@ -274,17 +254,11 @@ export async function synchronizeAccountSave(user: AccountUser) {
   writeGameSave(null, guestSave);
   activateLocalSave(user.id);
 
-  const accountData = writeAfterActivation(user.id, merged);
+  writeGameSave(user.id, merged);
   if (isFirebaseConfigured) {
-    const cloudData = await transactAccountSave(user, accountData);
-    writeAfterActivation(user.id, cloudData);
+    const cloudData = await transactAccountSave(user, merged);
+    writeGameSave(user.id, cloudData);
   }
-}
-
-function writeAfterActivation(accountId: string, data: GameSaveData) {
-  writeGameSave(accountId, data);
-  if (data.trial) writeFreeTrialState(data.trial);
-  return data;
 }
 
 export async function persistAccountSave(user: AccountUser) {
@@ -293,6 +267,5 @@ export async function persistAccountSave(user: AccountUser) {
   if (isFirebaseConfigured) {
     const merged = await transactAccountSave(user, data);
     writeGameSave(user.id, merged);
-    if (merged.trial) writeFreeTrialState(merged.trial);
   }
 }

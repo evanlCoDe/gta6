@@ -100,13 +100,8 @@ export function GameSession({ game, reducedMotion, onReturn }: {
   useEffect(() => {
     if (!leaving) return;
     const timer = window.setTimeout(() => {
-      try {
-        if (game.trialDurationMs) setFreeTrialRouteActive(false);
-      } catch {
-        // The game is still closed if browser storage becomes unavailable.
-      } finally {
-        finishReturn();
-      }
+      if (game.trialDurationMs) setFreeTrialRouteActive(false);
+      finishReturn();
     }, reducedMotion ? 0 : 320);
     return () => window.clearTimeout(timer);
   }, [game, leaving, reducedMotion]);
