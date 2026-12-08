@@ -259,6 +259,7 @@
 
 .tileArt img {
   object-fit: cover;
+  border-radius: inherit;
 }
 
 .tileArt .libraryTileLogo {

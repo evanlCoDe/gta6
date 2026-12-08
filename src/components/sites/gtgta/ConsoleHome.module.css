@@ -728,8 +728,14 @@
 }
 
 .embeddedConsole[data-game="minecraft"] .logo,
-.embeddedConsole[data-game="among-us"] .logo {
+.embeddedConsole[data-game="among-us"] .logo,
+.embeddedConsole[data-game="escape-room"] .logo {
   border-radius: 0.65rem;
+}
+
+.embeddedConsole[data-game="escape-room"] .logo {
+  background-size: cover;
+  background-position: center;
 }
 
 @media (max-width: 68.75rem) {
