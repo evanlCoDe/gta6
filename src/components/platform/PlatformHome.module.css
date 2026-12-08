@@ -198,7 +198,7 @@
 .carousel {
   position: relative;
   z-index: 1;
-  padding: clamp(0.7rem, 1.7vh, 1.15rem) var(--gutter) 0.4rem;
+  padding: clamp(0rem, calc(1.7vh - 0.75rem), 0.4rem) var(--gutter) 0.4rem;
 }
 
 .rail {
@@ -208,7 +208,7 @@
   gap: clamp(0.55rem, 1.05vw, 0.95rem);
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 0.25rem 0.6rem 2rem;
+  padding: 1rem 0.6rem 2rem;
   scrollbar-width: none;
   scroll-behavior: smooth;
 }
@@ -264,6 +264,47 @@
 .tileArt .libraryTileLogo {
   object-fit: contain;
   transform: translate(0.97%, -0.65%) scale(1.42);
+}
+
+.tileIndicators {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.16rem;
+  pointer-events: none;
+}
+
+.tileFavorite {
+  flex: none;
+  color: #ff79b0;
+  filter: drop-shadow(0 1px 3px #000b);
+  transform: translateY(0.26rem);
+}
+
+.multiplayerBadge {
+  position: relative;
+  flex: none;
+  width: clamp(1.6rem, calc(var(--tile-size) * 0.34), 2rem);
+  aspect-ratio: 1;
+  transform: translate(20%, -20%);
+  pointer-events: none;
+}
+
+.multiplayerBadge img {
+  object-fit: cover;
+  object-position: center;
+  filter: drop-shadow(0 0 0.55rem #ff223da8);
+}
+
+.multiplayerCardBadge {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  right: 0;
+  width: clamp(2.4rem, 5vw, 3rem);
 }
 
 .tileName {
@@ -854,7 +895,7 @@
   }
 
   .carousel {
-    padding-top: 0.75rem;
+    padding-top: 0;
   }
 
   .tile {

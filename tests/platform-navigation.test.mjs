@@ -64,6 +64,124 @@ test("Welcome dashboard includes a card for every game", async (context) => {
     await card.waitFor();
     await card.getByRole("button", { name: "View game", exact: true }).waitFor();
   }
+
+  const amongUsCard = page.getByRole("article").filter({
+    has: page.getByRole("heading", { name: "Among Us", exact: true }),
+  });
+  const badge = amongUsCard.locator("[data-multiplayer-indicator]");
+  await badge.waitFor({ state: "visible" });
+  const geometry = await badge.evaluate((element) => {
+    const card = element.closest("article");
+    const cardBox = card.getBoundingClientRect();
+    const badgeBox = element.getBoundingClientRect();
+    const overlapsNeighbor = Array.from(card.parentElement.children).some((neighbor) => {
+      if (neighbor === card) return false;
+      const neighborBox = neighbor.getBoundingClientRect();
+      return badgeBox.left < neighborBox.right &&
+        badgeBox.right > neighborBox.left &&
+        badgeBox.top < neighborBox.bottom &&
+        badgeBox.bottom > neighborBox.top;
+    });
+    return {
+      overlap: (cardBox.top - badgeBox.top) / badgeBox.height,
+      cornerOverlap: (badgeBox.right - cardBox.right) / badgeBox.width,
+      overlapsNeighbor,
+      overflow: getComputedStyle(card).overflow,
+    };
+  });
+  assert.ok(geometry.overlap >= 0.1 && geometry.overlap <= 0.3);
+  assert.ok(geometry.cornerOverlap > 0.1 && geometry.cornerOverlap <= 0.25);
+  assert.equal(geometry.overlapsNeighbor, false);
+  assert.equal(geometry.overflow, "visible");
+  for (const title of [
+    "GTA 6 Free Trial",
+    "Mountain Drift",
+    "Metro Rush",
+    "Minecraft",
+    "Escape Room: The Lost Archive",
+  ]) {
+    const card = page.getByRole("article").filter({
+      has: page.getByRole("heading", { name: title, exact: true }),
+    });
+    assert.equal(await card.locator("[data-multiplayer-indicator]").count(), 0, `${title} has no multiplayer badge`);
+  }
+});
+
+test("only the Among Us carousel tile shows a responsive multiplayer indicator", async (context) => {
+  const page = await browserPage(context);
+  await welcome(page);
+  const closeNotice = page.getByRole("button", { name: "Close notification" });
+  if (await closeNotice.isVisible()) await closeNotice.click();
+  const amongUs = tile(page, "Among Us");
+  const indicator = amongUs.locator("[data-multiplayer-indicator]");
+  await indicator.waitFor({ state: "visible" });
+
+  for (const title of [
+    "Welcome",
+    "GTA 6 Free Trial",
+    "Mountain Drift",
+    "Metro Rush",
+    "Minecraft",
+    "Escape Room: The Lost Archive",
+    "Game Library",
+  ]) {
+    assert.equal(await tile(page, title).locator("[data-multiplayer-indicator]").count(), 0, `${title} has no multiplayer badge`);
+  }
+  assert.equal(await indicator.locator("img").getAttribute("src"), "/assets/among-us-multiplayer-icon.png");
+
+  await tile(page, "Game Library").click();
+  const amongUsCard = page.getByRole("article").filter({
+    has: page.getByRole("heading", { name: "Among Us", exact: true }),
+  });
+  await amongUsCard.getByRole("button", { name: "Add favorite" }).click();
+  await amongUs.click();
+  const favorite = amongUs.locator("svg[class*='tileFavorite']");
+  await favorite.waitFor({ state: "visible" });
+  assert.equal(await favorite.evaluate((heart) => {
+    const badge = heart.parentElement.querySelector("[data-multiplayer-indicator]");
+    return heart.getBoundingClientRect().right <= badge.getBoundingClientRect().left;
+  }), true);
+
+  const measure = () => indicator.evaluate((element) => {
+    const tile = element.closest("[data-platform-tile]");
+    const tileBox = tile.getBoundingClientRect();
+    const badgeBox = element.getBoundingClientRect();
+    const railBox = tile.parentElement.getBoundingClientRect();
+    const nextTileBox = tile.nextElementSibling?.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    return {
+      tileWidth: tileBox.width,
+      width: badgeBox.width,
+      height: badgeBox.height,
+      topInset: badgeBox.top - tileBox.top,
+      railTopInset: badgeBox.top - railBox.top,
+      rightInset: tileBox.right - badgeBox.right,
+      nextTileGap: nextTileBox ? nextTileBox.left - badgeBox.right : null,
+      position: style.position,
+      pointerEvents: style.pointerEvents,
+    };
+  });
+
+  const desktop = await measure();
+  assert.equal(desktop.position, "relative");
+  assert.equal(desktop.pointerEvents, "none");
+  assert.ok(Math.abs(desktop.width - desktop.height) < 1);
+  assert.ok(desktop.width / desktop.tileWidth > 0.3 && desktop.width / desktop.tileWidth < 0.4);
+  assert.ok(desktop.topInset < 0);
+  assert.ok(-desktop.topInset / desktop.height >= 0.1 && -desktop.topInset / desktop.height <= 0.3);
+  assert.ok(desktop.railTopInset >= 0);
+  assert.ok(desktop.rightInset < 0);
+  assert.ok(desktop.nextTileGap >= 0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobile = await measure();
+  assert.ok(mobile.width < desktop.width);
+  assert.ok(mobile.width / mobile.tileWidth > 0.3 && mobile.width / mobile.tileWidth < 0.4);
+  assert.ok(mobile.topInset < 0);
+  assert.ok(-mobile.topInset / mobile.height >= 0.1 && -mobile.topInset / mobile.height <= 0.3);
+  assert.ok(mobile.railTopInset >= 0);
+  assert.ok(mobile.rightInset < 0);
+  assert.ok(mobile.nextTileGap >= 0);
 });
 
 test("platform navigation, search, settings, library and media keep one top-level URL", async (context) => {

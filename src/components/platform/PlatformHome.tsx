@@ -431,8 +431,21 @@ export function PlatformHome({ preloading = false }: { preloading?: boolean }) {
                       />
                     )}
                   </span>
-                  {tile.id === "among-us" && history.favorites.includes(tile.id) && (
-                    <Heart className={styles.libraryFavorite} size={16} fill="currentColor" aria-hidden="true" />
+                  {tile.id === "among-us" && (
+                    <span className={styles.tileIndicators} aria-hidden="true">
+                      {history.favorites.includes(tile.id) && (
+                        <Heart className={styles.tileFavorite} size={16} fill="currentColor" />
+                      )}
+                      <span className={styles.multiplayerBadge} data-multiplayer-indicator>
+                        <Image
+                          src="/assets/among-us-multiplayer-icon.png"
+                          alt=""
+                          fill
+                          sizes="32px"
+                          unoptimized
+                        />
+                      </span>
+                    </span>
                   )}
                   <span className={styles.tileName}>{tile.title}</span>
                 </button>

@@ -163,6 +163,21 @@ export function WelcomeDashboard({
               <Image className={styles.featureImage} src={entry.background} alt="" fill sizes="(max-width: 760px) 100vw, 33vw" unoptimized />
               <div className={styles.featureShade} />
             </div>
+            {entry.id === "among-us" && (
+              <span
+                className={`${styles.multiplayerBadge} ${styles.multiplayerCardBadge}`}
+                data-multiplayer-indicator
+                aria-hidden="true"
+              >
+                <Image
+                  src="/assets/among-us-multiplayer-icon.png"
+                  alt=""
+                  fill
+                  sizes="48px"
+                  unoptimized
+                />
+              </span>
+            )}
             <div className={styles.featureContent}>
               <h2>{entry.title}</h2>
               <button className={styles.featureButton} type="button" onClick={() => onSelectGame(entry.id)}>
