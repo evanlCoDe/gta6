@@ -246,7 +246,7 @@ export const platformGames: readonly PlatformGame[] = [
     cover: `${basePath}/assets/crossy-road/logo.png`,
     background: `${basePath}/assets/crossy-road/background.png`,
     genre: "Arcade",
-    launchPath: `${basePath}/crossy-road/game.html`,
+    launchPath: `${basePath}/crossy-road/loading.html`,
     available: true,
     welcomePreview: true,
     standalone: true,

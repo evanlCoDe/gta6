@@ -226,8 +226,27 @@ test("Crossy Road starts the supplied browser game", async (context) => {
 
   await gamePanel.getByRole("button", { name: "Play", exact: true }).click();
   const game = page.frameLocator('iframe[title="Crossy Road gameplay"]');
+  await game.locator("#progress").waitFor();
+  const playPrompt = game.locator("#play-prompt");
+  assert.equal(await playPrompt.isVisible(), false);
+  await game.locator("body").evaluate(() => window.crossyLoading.complete());
+  await playPrompt.waitFor({ state: "visible" });
+  const promptPosition = await playPrompt.evaluate((element) => {
+    const prompt = element.getBoundingClientRect();
+    const screen = document.querySelector(".screen").getBoundingClientRect();
+    return {
+      text: element.textContent.trim(),
+      rightOffset: screen.right - prompt.right,
+      bottomOffset: screen.bottom - prompt.bottom,
+      screenWidth: screen.width,
+    };
+  });
+  assert.match(promptPosition.text, /Press Enter to play/);
+  assert.ok(promptPosition.rightOffset >= 0 && promptPosition.rightOffset < promptPosition.screenWidth * 0.05);
+  assert.ok(promptPosition.bottomOffset >= 0 && promptPosition.bottomOffset < promptPosition.screenWidth * 0.05);
+  await playPrompt.press("Enter");
   await game.locator("#world").waitFor();
-  await game.locator("#play").click();
+  assert.equal(await game.locator(".footer").count(), 0);
   assert.equal(
     await game.locator("body").evaluate(() => globalThis.__crossyState().state),
     "run",
@@ -329,13 +348,21 @@ test("platform navigation, search, settings, library and media keep one top-leve
   await page.getByRole("region", { name: "GTA 6 Free Trial home screen" }).getByRole("button", { name: "Play", exact: true }).waitFor();
   assert.equal(await tile(page, "GTA 6 Free Trial").getAttribute("aria-pressed"), "true");
   await page.keyboard.press("ArrowRight");
+  await page.getByRole("heading", { name: "Among Us", exact: true }).waitFor();
+  await page.keyboard.press("ArrowRight");
+  await page.getByRole("heading", { name: "Minecraft", exact: true }).waitFor();
+  await page.keyboard.press("ArrowRight");
+  await page.getByRole("heading", { name: "Escape Room: The Lost Archive", exact: true }).waitFor();
+  await page.keyboard.press("ArrowRight");
   await page.getByRole("heading", { name: "Mountain Drift", exact: true }).waitFor();
   await page.keyboard.press("ArrowRight");
   await page.getByRole("heading", { name: "Metro Rush", exact: true }).waitFor();
   await page.keyboard.press("ArrowRight");
-  await page.getByRole("heading", { name: "Minecraft", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Smash Hit", exact: true }).waitFor();
   await page.keyboard.press("ArrowRight");
-  await page.getByRole("heading", { name: "Among Us", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Fall Guys", exact: true }).waitFor();
+  await page.keyboard.press("ArrowRight");
+  await page.getByRole("heading", { name: "Crossy Road", exact: true }).waitFor();
   await page.keyboard.press("ArrowRight");
   await page.getByRole("heading", { name: "Game library", exact: true }).waitFor();
   const gtaCard = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "GTA 6 Free Trial", exact: true }) });
