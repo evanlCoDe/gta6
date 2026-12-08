@@ -5,11 +5,10 @@ import "./site.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const homePath = `${basePath}/`;
-const previewTitle = "GTA 6 Free Trial";
+const previewTitle = "PS5 Online";
 const previewDescription =
-  "Explore the fan-made open-world browser sandbox inspired by Grand Theft Auto VI.";
-const socialPreviewImage =
-  "https://evanlcode.github.io/gta6/assets/social-sharing-preview.png";
+  "Discover and play a collection of browser games with PS5 Online.";
+const socialPreviewImage = `${basePath}/assets/social-sharing-preview.png`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -37,7 +36,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    siteName: "GTA 6 Free Trial",
+    siteName: previewTitle,
     url: homePath,
     title: previewTitle,
     description: previewDescription,
@@ -47,7 +46,7 @@ export const metadata: Metadata = {
         type: "image/png",
         width: 1280,
         height: 720,
-        alt: "The GTA VI logo with Jason and Lucia at a sunset waterfront.",
+        alt: "PS5 Online browser game hub with the PlayStation logo.",
       },
     ],
   },
@@ -58,7 +57,7 @@ export const metadata: Metadata = {
     images: [
       {
         url: socialPreviewImage,
-        alt: "The GTA VI logo with Jason and Lucia at a sunset waterfront.",
+        alt: "PS5 Online browser game hub with the PlayStation logo.",
       },
     ],
   },

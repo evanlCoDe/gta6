@@ -27,7 +27,7 @@ export type PlatformGame = {
   input: string;
 };
 
-export type PlatformGameId = "gta6-free-trial" | "among-us" | "minecraft" | "escape-room" | "mountain-drift" | "metro-rush" | "smash-hit";
+export type PlatformGameId = "gta6-free-trial" | "among-us" | "minecraft" | "escape-room" | "mountain-drift" | "metro-rush" | "smash-hit" | "fall-guys";
 
 export const platformGames: readonly PlatformGame[] = [
   {
@@ -205,6 +205,35 @@ export const platformGames: readonly PlatformGame[] = [
       path: `${basePath}/assets/smash-hit/`,
       images: [
         { file: "gameplay.png", description: "Metal balls smashing through a glass obstacle" },
+      ],
+    },
+  },
+  {
+    id: "fall-guys",
+    title: "Fall Guys",
+    edition: "Fall Guys (Browser Edition)",
+    description:
+      "Race through colorful obstacle courses, dodge moving traps, slide across icy platforms, and compete through randomized elimination rounds to claim the crown!",
+    cover: `${basePath}/assets/fall-guys/background.webp`,
+    background: `${basePath}/assets/fall-guys/background.webp`,
+    genre: "Obstacle course",
+    launchPath: `${basePath}/fall-guys/loading.html`,
+    available: true,
+    welcomePreview: true,
+    standalone: true,
+    devices: ["Desktop", "Touchscreen"],
+    keyboard: true,
+    controller: false,
+    input: "Keyboard and touch controls",
+    media: {
+      path: `${basePath}/assets/fall-guys/`,
+      images: [
+        { file: "media-1.webp", description: "Fall Guys contestants on a colorful circular arena" },
+        { file: "media-2.webp", description: "A crowd races up a bright obstacle course" },
+        { file: "media-3.webp", description: "Contestants approach the finish line" },
+        { file: "media-4.webp", description: "Bean-shaped racers cross a blue finish platform" },
+        { file: "media-5.webp", description: "Contestants race through a snowy obstacle course" },
+        { file: "media-6.webp", description: "Players dodge obstacles on a colorful elimination round" },
       ],
     },
   },

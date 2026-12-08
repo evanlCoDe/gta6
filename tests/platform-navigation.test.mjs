@@ -58,6 +58,7 @@ test("Welcome dashboard includes a card for every game", async (context) => {
     "Mountain Drift",
     "Metro Rush",
     "Smash Hit",
+    "Fall Guys",
   ]) {
     const card = page.getByRole("article").filter({
       has: page.getByRole("heading", { name: title, exact: true }),
@@ -100,6 +101,7 @@ test("Welcome dashboard includes a card for every game", async (context) => {
     "Mountain Drift",
     "Metro Rush",
     "Smash Hit",
+    "Fall Guys",
     "Minecraft",
   ]) {
     const card = page.getByRole("article").filter({
@@ -120,6 +122,7 @@ test("game tabs and welcome cards follow the requested order", async (context) =
     "Mountain Drift",
     "Metro Rush",
     "Smash Hit",
+    "Fall Guys",
   ];
   const tabs = await page.getByRole("region", { name: "Game selection" })
     .getByRole("button")
@@ -141,6 +144,7 @@ test("Smash Hit and Minecraft editions appear on separate lines", async (context
   for (const [title, edition] of [
     ["Smash Hit", "Smash Hit (Browser Edition)"],
     ["Minecraft", "Minecraft (Browser Edition)"],
+    ["Fall Guys", "Fall Guys (Browser Edition)"],
   ]) {
     await region.getByRole("button", { name: title, exact: true }).click();
     const description = page.getByRole("region", { name: title }).locator("p").nth(1);
@@ -148,6 +152,26 @@ test("Smash Hit and Minecraft editions appear on separate lines", async (context
     assert.equal(await description.locator("br").count(), 1);
     assert.ok((await description.innerText()).startsWith(`${edition}\n`));
   }
+});
+
+test("Fall Guys shows its media and reaches the supplied game through its loader", async (context) => {
+  const page = await browserPage(context);
+  await welcome(page);
+  const closeNotice = page.getByRole("button", { name: "Close notification" });
+  if (await closeNotice.isVisible()) await closeNotice.click();
+  await tile(page, "Fall Guys").click();
+
+  await page.getByRole("button", { name: "Media", exact: true }).click();
+  assert.equal(await page.getByRole("button", { name: /^Open screenshot \d+:/ }).count(), 6);
+
+  await page.getByRole("button", { name: "Games", exact: true }).click();
+  const gamePanel = page.getByRole("region", { name: "Fall Guys", exact: true });
+  await gamePanel.getByRole("button", { name: "Play", exact: true }).click();
+
+  const loader = page.frameLocator('iframe[title="Fall Guys gameplay"]');
+  await loader.locator("#ready").waitFor({ state: "visible", timeout: 25000 });
+  await loader.locator("#ready").click();
+  await loader.frameLocator('iframe[title="Fall Guys game"]').locator("#play").waitFor();
 });
 
 test("only the Among Us carousel tile shows a responsive multiplayer indicator", async (context) => {
@@ -167,6 +191,7 @@ test("only the Among Us carousel tile shows a responsive multiplayer indicator",
     "Minecraft",
     "Escape Room: The Lost Archive",
     "Smash Hit",
+    "Fall Guys",
     "Game Library",
   ]) {
     assert.equal(await tile(page, title).locator("[data-multiplayer-indicator]").count(), 0, `${title} has no multiplayer badge`);

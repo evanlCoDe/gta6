@@ -8,7 +8,7 @@ Take-Two Interactive, or their licensors. This experience is unaffiliated.
 
 ## GitHub Pages
 
-The project publishes at [evanlcode.github.io/gta6](https://evanlcode.github.io/gta6/). A push to `main` builds and deploys the static site.
+The project publishes at [evanlcode.github.io/ps5](https://evanlcode.github.io/ps5/). A push to `main` builds and deploys the static site.
 
 ## Run it
 
@@ -28,8 +28,11 @@ npm start          # http://localhost:3000
 ```
 
 To preview the GitHub Pages build under its production subpath, run
-`GITHUB_PAGES=true NEXT_PUBLIC_BASE_PATH=/gta6 npm run build -- --webpack`
-and serve `out/` mounted at `/gta6/`.
+`GITHUB_PAGES=true NEXT_PUBLIC_BASE_PATH=/ps5 npm run build -- --webpack`
+and serve `out/` mounted at `/ps5/`. The Pages workflow gets the current
+subpath from GitHub, so deployment asset paths follow the repository name.
+GitHub Pages does not rebuild when a repository is renamed; run the
+`Publish GitHub Pages` workflow with **Run workflow** after a future rename.
 
 Canonical and Open Graph URLs use your own origin. It defaults to
 `http://localhost:3000`; set `NEXT_PUBLIC_SITE_URL` before building when
