@@ -438,7 +438,7 @@ export function PlatformHome({ preloading = false }: { preloading?: boolean }) {
                       )}
                       <span className={styles.multiplayerBadge} data-multiplayer-indicator>
                         <Image
-                          src="/assets/among-us-multiplayer-icon.png"
+                          src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/assets/among-us-multiplayer-icon.png`}
                           alt=""
                           fill
                           sizes="32px"

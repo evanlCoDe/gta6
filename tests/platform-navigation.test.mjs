@@ -127,7 +127,10 @@ test("only the Among Us carousel tile shows a responsive multiplayer indicator",
   ]) {
     assert.equal(await tile(page, title).locator("[data-multiplayer-indicator]").count(), 0, `${title} has no multiplayer badge`);
   }
-  assert.equal(await indicator.locator("img").getAttribute("src"), "/assets/among-us-multiplayer-icon.png");
+  assert.equal(
+    await indicator.locator("img").getAttribute("src"),
+    `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/assets/among-us-multiplayer-icon.png`,
+  );
 
   await tile(page, "Game Library").click();
   const amongUsCard = page.getByRole("article").filter({

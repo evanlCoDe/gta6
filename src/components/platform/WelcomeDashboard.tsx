@@ -170,7 +170,7 @@ export function WelcomeDashboard({
                 aria-hidden="true"
               >
                 <Image
-                  src="/assets/among-us-multiplayer-icon.png"
+                  src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/assets/among-us-multiplayer-icon.png`}
                   alt=""
                   fill
                   sizes="48px"
