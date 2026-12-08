@@ -22,9 +22,9 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       {
-        url: `${basePath}/favicon.ico`,
-        type: "image/x-icon",
-        sizes: "16x16 32x32 48x48 64x64 128x128 256x256",
+        url: `${basePath}/assets/ps5-favicon.png`,
+        type: "image/png",
+        sizes: "256x256",
       },
     ],
     apple: [
