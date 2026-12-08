@@ -27,7 +27,7 @@ export type PlatformGame = {
   input: string;
 };
 
-export type PlatformGameId = "gta6-free-trial" | "among-us" | "minecraft" | "escape-room" | "mountain-drift" | "metro-rush" | "smash-hit" | "fall-guys";
+export type PlatformGameId = "gta6-free-trial" | "among-us" | "minecraft" | "escape-room" | "mountain-drift" | "metro-rush" | "smash-hit" | "fall-guys" | "crossy-road";
 
 export const platformGames: readonly PlatformGame[] = [
   {
@@ -236,6 +236,35 @@ export const platformGames: readonly PlatformGame[] = [
         { file: "media-6.webp", description: "Players dodge obstacles on a colorful elimination round" },
       ],
     },
+  },
+  {
+    id: "crossy-road",
+    title: "Crossy Road",
+    edition: "Crossy Road (Browser Edition)",
+    description:
+      "Hop across busy roads, ride floating logs, dodge railway trains, and collect coins in this endless voxel arcade game.",
+    cover: `${basePath}/assets/crossy-road/logo.png`,
+    background: `${basePath}/assets/crossy-road/background.png`,
+    genre: "Arcade",
+    launchPath: `${basePath}/crossy-road/game.html`,
+    available: true,
+    welcomePreview: true,
+    standalone: true,
+    media: {
+      path: `${basePath}/assets/crossy-road/`,
+      images: [
+        { file: "media-1.png", description: "A chicken hops past a farm and fence" },
+        { file: "media-2.png", description: "Cars and logs create a busy crossing" },
+        { file: "media-3.png", description: "A player weaves between cars and train tracks" },
+        { file: "media-4.png", description: "Cross a railway while dodging traffic" },
+        { file: "media-5.png", description: "Crossy Road title screen with touch controls" },
+        { file: "media-6.png", description: "A collection of voxel characters" },
+      ],
+    },
+    devices: ["Desktop", "Touchscreen"],
+    keyboard: true,
+    controller: false,
+    input: "Arrow keys, WASD, swipe, or tap",
   },
 ];
 

@@ -727,9 +727,7 @@
   background-position: center 60%;
 }
 
-.embeddedConsole[data-game="minecraft"] .logo,
-.embeddedConsole[data-game="among-us"] .logo,
-.embeddedConsole[data-game="escape-room"] .logo {
+.embeddedConsole .logo {
   border-radius: 0.65rem;
 }
 

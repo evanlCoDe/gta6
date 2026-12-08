@@ -59,6 +59,7 @@ test("Welcome dashboard includes a card for every game", async (context) => {
     "Metro Rush",
     "Smash Hit",
     "Fall Guys",
+    "Crossy Road",
   ]) {
     const card = page.getByRole("article").filter({
       has: page.getByRole("heading", { name: title, exact: true }),
@@ -102,6 +103,7 @@ test("Welcome dashboard includes a card for every game", async (context) => {
     "Metro Rush",
     "Smash Hit",
     "Fall Guys",
+    "Crossy Road",
     "Minecraft",
   ]) {
     const card = page.getByRole("article").filter({
@@ -123,6 +125,7 @@ test("game tabs and welcome cards follow the requested order", async (context) =
     "Metro Rush",
     "Smash Hit",
     "Fall Guys",
+    "Crossy Road",
   ];
   const tabs = await page.getByRole("region", { name: "Game selection" })
     .getByRole("button")
@@ -134,7 +137,7 @@ test("game tabs and welcome cards follow the requested order", async (context) =
   assert.deepEqual(cards, expected);
 });
 
-test("Smash Hit and Minecraft editions appear on separate lines", async (context) => {
+test("game editions appear on separate lines", async (context) => {
   const page = await browserPage(context);
   await welcome(page);
   const closeNotice = page.getByRole("button", { name: "Close notification" });
@@ -145,6 +148,7 @@ test("Smash Hit and Minecraft editions appear on separate lines", async (context
     ["Smash Hit", "Smash Hit (Browser Edition)"],
     ["Minecraft", "Minecraft (Browser Edition)"],
     ["Fall Guys", "Fall Guys (Browser Edition)"],
+    ["Crossy Road", "Crossy Road (Browser Edition)"],
   ]) {
     await region.getByRole("button", { name: title, exact: true }).click();
     const description = page.getByRole("region", { name: title }).locator("p").nth(1);
@@ -174,6 +178,62 @@ test("Fall Guys shows its media and reaches the supplied game through its loader
   await loader.frameLocator('iframe[title="Fall Guys game"]').locator("#play").waitFor();
 });
 
+test("standalone game logos share rounded corners", async (context) => {
+  const page = await browserPage(context);
+  await welcome(page);
+  const closeNotice = page.getByRole("button", { name: "Close notification" });
+  if (await closeNotice.isVisible()) await closeNotice.click();
+
+  const logos = ["Mountain Drift", "Metro Rush", "Smash Hit", "Fall Guys", "Crossy Road"];
+  const radii = [];
+  for (const title of logos) {
+    await tile(page, title).click();
+    const logo = page.getByRole("region", { name: title, exact: true })
+      .locator('div[aria-hidden="true"]').first();
+    await logo.waitFor({ state: "visible" });
+    const radius = await logo.evaluate((element) => getComputedStyle(element).borderTopLeftRadius);
+    assert.ok(Number.parseFloat(radius) > 0, `${title} has rounded artwork`);
+    radii.push(radius);
+  }
+  assert.equal(new Set(radii).size, 1);
+});
+
+test("Crossy Road starts the supplied browser game", async (context) => {
+  const page = await browserPage(context);
+  await welcome(page);
+  const closeNotice = page.getByRole("button", { name: "Close notification" });
+  if (await closeNotice.isVisible()) await closeNotice.click();
+  await tile(page, "Crossy Road").click();
+
+  const gamePanel = page.getByRole("region", { name: "Crossy Road", exact: true });
+  const cover = gamePanel.locator('div[aria-hidden="true"]').first();
+  assert.ok((await cover.evaluate((element) => getComputedStyle(element).backgroundImage))
+    .includes("/assets/crossy-road/logo.png"));
+
+  await page.getByRole("button", { name: "Media", exact: true }).click();
+  await page.getByRole("navigation", { name: "Game media" })
+    .getByRole("button", { name: "Crossy Road", exact: true }).click();
+  const screenshots = page.locator('button[aria-label^="Open screenshot"]');
+  assert.equal(await screenshots.count(), 6);
+  const imageWidths = await screenshots.locator("img").evaluateAll(async (images) =>
+    Promise.all(images.map(async (image) => {
+      await image.decode();
+      return image.naturalWidth;
+    }))
+  );
+  assert.ok(imageWidths.every((width) => width > 0));
+  await page.getByRole("button", { name: "Games", exact: true }).click();
+
+  await gamePanel.getByRole("button", { name: "Play", exact: true }).click();
+  const game = page.frameLocator('iframe[title="Crossy Road gameplay"]');
+  await game.locator("#world").waitFor();
+  await game.locator("#play").click();
+  assert.equal(
+    await game.locator("body").evaluate(() => globalThis.__crossyState().state),
+    "run",
+  );
+});
+
 test("only the Among Us carousel tile shows a responsive multiplayer indicator", async (context) => {
   const page = await browserPage(context);
   await welcome(page);
@@ -192,6 +252,7 @@ test("only the Among Us carousel tile shows a responsive multiplayer indicator",
     "Escape Room: The Lost Archive",
     "Smash Hit",
     "Fall Guys",
+    "Crossy Road",
     "Game Library",
   ]) {
     assert.equal(await tile(page, title).locator("[data-multiplayer-indicator]").count(), 0, `${title} has no multiplayer badge`);
