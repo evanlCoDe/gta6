@@ -52,11 +52,12 @@ test("Welcome dashboard includes a card for every game", async (context) => {
   await welcome(page);
   for (const title of [
     "GTA 6 Free Trial",
+    "Among Us",
+    "Minecraft",
+    "Escape Room: The Lost Archive",
     "Mountain Drift",
     "Metro Rush",
-    "Minecraft",
-    "Among Us",
-    "Escape Room: The Lost Archive",
+    "Smash Hit",
   ]) {
     const card = page.getByRole("article").filter({
       has: page.getByRole("heading", { name: title, exact: true }),
@@ -95,15 +96,57 @@ test("Welcome dashboard includes a card for every game", async (context) => {
   assert.equal(geometry.overflow, "visible");
   for (const title of [
     "GTA 6 Free Trial",
+    "Escape Room: The Lost Archive",
     "Mountain Drift",
     "Metro Rush",
+    "Smash Hit",
     "Minecraft",
-    "Escape Room: The Lost Archive",
   ]) {
     const card = page.getByRole("article").filter({
       has: page.getByRole("heading", { name: title, exact: true }),
     });
     assert.equal(await card.locator("[data-multiplayer-indicator]").count(), 0, `${title} has no multiplayer badge`);
+  }
+});
+
+test("game tabs and welcome cards follow the requested order", async (context) => {
+  const page = await browserPage(context);
+  await welcome(page);
+  const expected = [
+    "GTA 6 Free Trial",
+    "Among Us",
+    "Minecraft",
+    "Escape Room: The Lost Archive",
+    "Mountain Drift",
+    "Metro Rush",
+    "Smash Hit",
+  ];
+  const tabs = await page.getByRole("region", { name: "Game selection" })
+    .getByRole("button")
+    .allTextContents();
+  assert.deepEqual(tabs.map((title) => title.trim()).filter((title) => expected.includes(title)), expected);
+  const cards = (await page.locator("article h2").allTextContents())
+    .map((title) => title.trim())
+    .filter((title) => expected.includes(title));
+  assert.deepEqual(cards, expected);
+});
+
+test("Smash Hit and Minecraft editions appear on separate lines", async (context) => {
+  const page = await browserPage(context);
+  await welcome(page);
+  const closeNotice = page.getByRole("button", { name: "Close notification" });
+  if (await closeNotice.isVisible()) await closeNotice.click();
+  const region = page.getByRole("region", { name: "Game selection" });
+
+  for (const [title, edition] of [
+    ["Smash Hit", "Smash Hit (Browser Edition)"],
+    ["Minecraft", "Minecraft (Browser Edition)"],
+  ]) {
+    await region.getByRole("button", { name: title, exact: true }).click();
+    const description = page.getByRole("region", { name: title }).locator("p").nth(1);
+    await description.waitFor();
+    assert.equal(await description.locator("br").count(), 1);
+    assert.ok((await description.innerText()).startsWith(`${edition}\n`));
   }
 });
 
@@ -123,6 +166,7 @@ test("only the Among Us carousel tile shows a responsive multiplayer indicator",
     "Metro Rush",
     "Minecraft",
     "Escape Room: The Lost Archive",
+    "Smash Hit",
     "Game Library",
   ]) {
     assert.equal(await tile(page, title).locator("[data-multiplayer-indicator]").count(), 0, `${title} has no multiplayer badge`);

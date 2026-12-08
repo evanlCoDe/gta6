@@ -19,7 +19,8 @@ export function StandaloneGameHome({ game, onLaunch, onMedia }: {
         <GameInfoPanel
           title={game.title}
           status="Pre-Intalled (Ready to Play)"
-          description={game.edition ? `${game.edition}. ${game.description}` : game.description}
+          edition={game.edition}
+          description={game.description}
           logo={game.cover}
           onPlay={onLaunch}
           onOptions={() => options.current?.showModal()}
