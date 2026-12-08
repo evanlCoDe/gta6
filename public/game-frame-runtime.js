@@ -1,6 +1,7 @@
 "use strict";
 
-window.amongRuntime = (() => {
+window.gameFrameRuntime = (() => {
+  const errorChannel = document.currentScript.dataset.errorChannel ?? "among-us-game";
   let mode;
   try {
     mode = localStorage.getItem("platform-performance-mode");
@@ -59,7 +60,7 @@ window.amongRuntime = (() => {
   }
 
   function reportError() {
-    parent.postMessage({ channel: "among-us-game", type: "failed" }, location.origin);
+    parent.postMessage({ channel: errorChannel, type: "failed" }, location.origin);
   }
 
   addEventListener("error", reportError);
@@ -67,3 +68,5 @@ window.amongRuntime = (() => {
   addEventListener("pagehide", stop);
   return { performance, schedule, enableAudio, sound, stop };
 })();
+
+window.amongRuntime = window.gameFrameRuntime;

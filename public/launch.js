@@ -1,6 +1,7 @@
 'use strict';
 
 const runtimeRoot = new URL('./', document.currentScript.src).href;
+const palmeraBayUrl = 'https://palmerabay.blametheprompt.com/stage-4/';
 const byId = id => document.getElementById(id);
 const game = byId('game');
 const tablet = game.hasAttribute('data-tablet');
@@ -114,33 +115,23 @@ for (let i = 1; i < downloadMilestones.length; i++) {
     downloadPercentAt.push(1000 * (start + fraction * (end - start)));
   }
 }
-// Simulated download order. The asset types are documented for GTA V.
+// Simulated preparation steps for the external Palmera Bay launch.
 const downloadAssets = [
-  'Compiled world shaders (.fxc)',
-  'Street collision bounds (.ybn)',
-  'Vehicle physics fragments (.yft)',
-  'Engine audio wave packs (.awc)',
-  'Footstep and impact sounds (.awc)',
-  'Downtown map placements (.ymap)',
-  'Building models and LODs (.ydr)',
-  'Road texture dictionaries (.ytd)',
-  'Vehicle handling data (handling.meta)',
-  'Traffic paths (.ynd)',
-  'Pedestrian navigation meshes (.ynv)',
-  'Pedestrian animation clips (.ycd)',
-  'Interior ambience wave packs (.awc)',
-  'Dialogue wave packs (.awc)',
-  'Distant skyline models (.ydr)'
+  'Checking browser compatibility',
+  'Preparing the game session',
+  'Loading platform artwork',
+  'Setting up your controls',
+  'Checking network availability',
+  'Preparing Palmera Bay',
+  'Finishing startup'
 ];
 const readyToStartPercent = 36;
 let loadingStartedAt = 0;
 let savedLoadingPercent = 0;
 let returningFromIntro = false;
-const stillwater = byId('stillwater');
-let playableFrame;
-let gameReady = false;
-let gamePercent = 0;
-let gameError = '';
+let launchReady = false;
+let launchProgress = 0;
+let launchError = '';
 const skipDelay = 60;
 const skipHoldMs = 3000;
 film.insertAdjacentHTML('afterend', `
@@ -187,7 +178,6 @@ async function finishIntro() {
       new Promise(resolve => setTimeout(resolve, duration + 100))
     ]);
   }
-  if (scene === 'expired') return;
   film.pause();
   beginLoading(true);
   if (!reducedMotion.matches) {
@@ -303,11 +293,6 @@ function showScene(name) {
   window.dispatchEvent(new CustomEvent('gtgta:game-progress', {
     detail: {scene:name,loadingPercent:name === 'loading' ? savedProgress : 0}
   }));
-  if (name === 'gameplay') {
-    window.dispatchEvent(new CustomEvent('gtgta:achievement-unlocked', {
-      detail: {id:'started-stillwater'}
-    }));
-  }
   syncFullscreenControl();
   loadingScreen.hidden = downloadHud.hidden = name !== 'loading';
   cover.hidden = name !== 'cover';
@@ -688,23 +673,21 @@ titleMovie.addEventListener('stalled', () => {
 reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) finishTitle(true); });
 
 function action(name) {
-  if (scene === 'gameplay' || scene === 'expired' || window.__gtgtaTrialExpired || portraitDevice.matches) return;
+  if (scene === 'gameplay' || portraitDevice.matches) return;
   if (scene === 'settings') { advancedSettings.act(name); return; }
   if (name === 'start') {
     if (scene === 'loading' && downloadReady) {
       if (!soundChosen) chooseSound(true);
       menuAudio.play('confirm');
       if (downloadHud.hasAttribute('data-resuming')) {
-        if (gameError) {
-          playableFrame?.remove();
-          playableFrame = undefined;
-          startGamePreload();
+        if (launchError) {
+          preparePalmeraBay();
           beginLoading(true);
         } else {
-          revealGame();
+          openPalmeraBay();
         }
       } else {
-        startGamePreload();
+        preparePalmeraBay();
         startTitle();
       }
       return;
@@ -786,7 +769,7 @@ function scrollNotice(pixels) {
   if (panel) panel.scrollTop += pixels;
 }
 function controllerCommand(input, heldBy = null) {
-  if (scene === 'gameplay' || scene === 'expired' || portraitDevice.matches || pressPending) return;
+  if (scene === 'gameplay' || portraitDevice.matches || pressPending) return;
   if (scene === 'settings') {
     const cmd = {select:'continue',back:'back',up:'previousRow',down:'nextRow',left:'decrease',right:'increase',
       square:'restoreSetting',triangle:'restoreTab',previousTab:'prevTab',nextTab:'nextTab',rightStick:'previewPause'}[input];
@@ -810,7 +793,7 @@ frame.addEventListener('click', event => {
 });
 for (const type of ['click', 'keydown']) {
   document.addEventListener(type, event => {
-    if (['boot','gameplay','expired'].includes(scene) || !event.isTrusted || portraitDevice.matches || (soundChosen && !sound)) return;
+    if (['boot','gameplay'].includes(scene) || !event.isTrusted || portraitDevice.matches || (soundChosen && !sound)) return;
     menuAudio.unlock();
     if (scene === 'loading' && !downloadArt.hidden && downloadArt.muted &&
         (type === 'click' || keyboardBindings.command(event) !== 'sound')) playDownloadArt();
@@ -878,7 +861,7 @@ window.addEventListener('pagehide', () => {
   pauseBackgroundVideos();
 });
 document.addEventListener('keydown', event => {
-  if (['boot','gameplay','expired'].includes(scene) || portraitDevice.matches || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+  if (['boot','gameplay'].includes(scene) || portraitDevice.matches || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
   if (scene === 'prologue' && event.key === 'Enter' && cinematicSkip.classList.contains('available')) {
     event.preventDefault();
     if (!event.repeat && skipStartedAt === undefined) {
@@ -1015,88 +998,30 @@ downloadArt.addEventListener('error', () => {
 });
 reducedMotion.addEventListener('change', playDownloadArt);
 reducedMotion.addEventListener('change', warmUpcomingVideos);
-function startGamePreload() {
-  if (playableFrame || window.__gtgtaTrialExpired) return;
-  gameReady = false;
-  gamePercent = 0;
-  gameError = '';
-  const iframe = document.createElement('iframe');
-  iframe.title = 'GTA 6 Free Trial game';
-  iframe.tabIndex = -1;
-  iframe.inert = true;
-  iframe.setAttribute('aria-hidden', 'true');
-  iframe.allow = 'autoplay; fullscreen';
-  iframe.allowFullscreen = true;
-  const gameUrl = new URL('game/embedded.html', runtimeRoot);
-  try {
-    const mode = localStorage.getItem('platform-performance-mode');
-    if (mode === 'performance') gameUrl.searchParams.set('quality', '0');
-    else if (mode === 'balanced') gameUrl.searchParams.set('quality', '2');
-    else if (mode === 'quality') gameUrl.searchParams.set('quality', '4');
-  } catch {
-    // The game retains its built-in automatic resolution behavior.
-  }
-  iframe.src = gameUrl.href;
-  playableFrame = iframe;
-  iframe.addEventListener('load', () => {
-    if (playableFrame !== iframe || iframe.contentWindow?.stillwaterEmbed) return;
-    gameError = 'Could not load the GTA 6 Free Trial web export.';
-    refreshGameLoading();
-  });
-  stillwater.prepend(iframe);
+function preparePalmeraBay() {
+  launchReady = true;
+  launchProgress = 100;
+  launchError = '';
 }
 
-function refreshGameLoading() {
-  if (scene !== 'loading' || !returningFromIntro) return;
-  clearTimeout(loadingTimer);
-  tickLoading();
-}
+function openPalmeraBay() {
+  if (!launchReady) return;
 
-window.addEventListener('message', event => {
-  if (event.origin !== location.origin || event.source !== playableFrame?.contentWindow ||
-      event.data?.channel !== 'stillwater-embed') return;
-  const {type, current, total, message} = event.data;
-  if (type === 'progress' && total > 0) {
-    gamePercent = Math.max(gamePercent, Math.min(99, Math.floor(100 * current / total)));
-  } else if (type === 'ready') {
-    gameReady = true;
-    refreshGameLoading();
-  } else if (type === 'error') {
-    gameReady = false;
-    gameError = message;
-    downloadHud.removeAttribute('data-complete');
-    refreshGameLoading();
+  const openedWindow = window.open('about:blank', '_blank');
+  if (!openedWindow) {
+    launchReady = false;
+    launchProgress = 0;
+    launchError = 'Your browser blocked the new tab. Allow pop-ups, then select Retry to open Palmera Bay.';
+    beginLoading(true);
+    return;
   }
-});
 
-function revealGame() {
-  if (!gameReady || !playableFrame || window.__gtgtaTrialExpired) return;
-  film.pause();
-  showScene('gameplay');
-  stillwater.classList.add('active');
-  stillwater.removeAttribute('aria-hidden');
-  playableFrame.removeAttribute('aria-hidden');
-  playableFrame.inert = false;
-  playableFrame.tabIndex = 0;
-  playableFrame.focus({preventScroll:true});
-  playableFrame.contentWindow.postMessage({channel:'stillwater-host',type:'activate'}, location.origin);
-  announce('GTA 6 Free Trial.');
+  openedWindow.opener = null;
+  openedWindow.location.href = palmeraBayUrl;
+  byId('download-detail').textContent = 'GTA 6 Free Trial has been opened.';
+  downloadHud.querySelector('.download-start .button-label').textContent = 'Open Palmera Bay';
+  announce('GTA 6 Free Trial has been opened.');
 }
-
-window.addEventListener('gtgta:free-trial-expired', () => {
-  clearTimeout(loadingTimer);
-  generation++;
-  resetSkip();
-  if (playableFrame) {
-    playableFrame.contentWindow?.stillwaterEmbed?.stop();
-    playableFrame.remove();
-    playableFrame = undefined;
-  }
-  stillwater.classList.remove('active');
-  stillwater.setAttribute('aria-hidden','true');
-  if (rotateScreen.open) rotateScreen.close();
-  showScene('expired');
-});
 
 function beginLoading(resuming = false) {
   clearTimeout(loadingTimer);
@@ -1126,7 +1051,7 @@ function beginLoading(resuming = false) {
     const elapsed = (resuming ? downloadPercentAt[savedLoadingPercent] : 0) + Math.max(0, performance.now() - loadingStartedAt - (resuming ? 350 : 0)) * (resuming ? 4 : 1);
     const next = downloadPercentAt.findIndex(time => time > elapsed);
     const animationPercent = next < 0 ? 100 : Math.max(0, next - 1);
-    const percent = resuming ? Math.min(animationPercent, gameReady ? 100 : gamePercent) : animationPercent;
+    const percent = resuming ? Math.min(animationPercent, launchReady ? 100 : launchProgress) : animationPercent;
     const complete = percent === 100;
     progress.setAttribute('aria-valuenow', String(percent));
     progress.style.setProperty('--progress', percent / 100);
@@ -1137,8 +1062,8 @@ function beginLoading(resuming = false) {
     }
     readout.textContent = complete ? 'Loading Complete' : 'Loading (' + percent + '%)';
     const asset = downloadAssets[Math.min(downloadAssets.length - 1, Math.floor(percent / 100 * downloadAssets.length))];
-    const message = resuming ? gameError || (gameReady && complete ? 'GTA 6 Free Trial ready' :
-      gamePercent === 99 ? 'Preparing the town…' : 'Loading GTA 6 Free Trial…') : asset;
+    const message = resuming ? launchError || (launchReady && complete ? 'Palmera Bay is ready' :
+      launchProgress === 99 ? 'Opening Palmera Bay…' : 'Preparing Palmera Bay…') : asset;
     if (detail.textContent !== message) detail.textContent = message;
 
     if (complete) {
@@ -1149,12 +1074,12 @@ function beginLoading(resuming = false) {
       announce('Loading complete. Choose ' + startLabel + ' to continue.');
       return;
     }
-    if (resuming && gameError) {
+    if (resuming && launchError) {
       downloadReady = true;
       loader.setAttribute('data-ready', '');
       start.querySelector('.button-label').textContent = 'Retry';
       start.hidden = false;
-      announce(gameError);
+      announce(launchError);
       return;
     }
     if (!resuming && !downloadReady && percent >= readyToStartPercent) {
@@ -1171,7 +1096,7 @@ function beginLoading(resuming = false) {
 }
 function syncOrientation() {
   syncSkip();
-  if (scene === 'gameplay' || scene === 'expired') return;
+  if (scene === 'gameplay') return;
   if (portraitDevice.matches) {
     if (rotateScreen.open) return;
     rotatedAt = performance.now();
@@ -1262,7 +1187,6 @@ async function boot() {
       return;
     }
   }
-  if (window.__gtgtaTrialExpired || scene === 'expired') return;
   resize();
   applyPrefs();
   advancedSettings.bind();

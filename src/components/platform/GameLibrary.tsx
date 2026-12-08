@@ -1,20 +1,8 @@
 import Image from "next/image";
 import { ArrowRight, Heart } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
-import { readFreeTrialState, subscribeToFreeTrial } from "@/lib/free-trial";
+import { useState } from "react";
 import { platformGames, type PlatformGame, type PlatformGameId, type PlatformSelection } from "@/lib/platform-games";
 import styles from "./PlatformHome.module.css";
-
-function trialSeconds() {
-  try {
-    const trial = readFreeTrialState();
-    if (!trial) return null;
-    const remaining = trial.status === "paused" ? trial.remainingMs : trial.expiresAt - Date.now();
-    return Math.max(0, Math.ceil(remaining / 1000));
-  } catch {
-    return null;
-  }
-}
 
 export function GameLibrary({
   onSelectGame,
@@ -30,7 +18,6 @@ export function GameLibrary({
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("title");
-  const remaining = useSyncExternalStore(subscribeToFreeTrial, trialSeconds, () => null);
 
   const results = platformGames.filter((game) =>
     game.title.toLowerCase().includes(query.trim().toLowerCase()) &&
@@ -68,7 +55,6 @@ export function GameLibrary({
           <div>
             <h2>{game.title}</h2>
             <p>{game.available ? "Available" : "Unavailable"}</p>
-            {game.trialDurationMs && remaining !== null && <p>{remaining === 0 ? "Trial ended" : `${Math.ceil(remaining / 60)} min remaining`}</p>}
             <button className={styles.cardLink} type="button" aria-pressed={favorites.includes(game.id)} onClick={() => onFavorite(game.id)}>
               {favorites.includes(game.id) ? "Remove favorite" : "Add favorite"}
             </button>

@@ -125,9 +125,6 @@ button:hover:enabled{color:#fff}
 }
 #film{object-fit:contain;object-position:center;background:#000;filter:brightness(var(--luma))}
 #frame:has(#film.opening-cinematic){width:100%;height:100%;background:#000}
-#stillwater{position:fixed;inset:0;z-index:3;opacity:0;pointer-events:none;overflow:hidden}
-#stillwater.active{opacity:1;pointer-events:auto;background:#000}
-#stillwater iframe{display:block;width:100%;height:100%;border:0;margin:0;padding:0}
 #film.opening-cinematic{inset:50% 0 auto;height:auto;transform:translateY(-50%)}
 #cover{background:black;overflow:hidden}
 .key-art,#title-motion{object-fit:cover}

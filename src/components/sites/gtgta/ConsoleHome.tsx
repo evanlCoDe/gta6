@@ -17,7 +17,7 @@ import preorderStyles from "./PreorderPreview.module.css";
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const playHref = basePath + "/play/";
 const gameTitle = "Grand Theft Auto VI";
-const installStatus = "Pre-Installed (Trial Version 5 Hour).";
+const installStatus = "Pre-Installed (Free Trial Version)";
 const description = "Jason and Lucia have always known the deck is stacked against them. But when an easy score goes wrong, they find themselves on the darkest side of the sunniest place in America, in the middle of a criminal conspiracy stretching across the state of Leonida — forced to rely on each other more than ever if they want to make it out alive.";
 
 const editions = [

@@ -1,5 +1,3 @@
-import { FREE_TRIAL_DURATION_MS } from "./free-trial";
-
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 export type PlatformGame = {
@@ -17,19 +15,19 @@ export type PlatformGame = {
   edition?: string;
   standalone?: boolean;
   launchErrorPath?: string;
+  sessionProtocol?: "among-us" | "escape-room";
   media?: {
     path: string;
     credit?: string;
     images: readonly { file: string; description: string }[];
   };
-  trialDurationMs?: number;
   devices: readonly string[];
   keyboard: boolean;
   controller: boolean;
   input: string;
 };
 
-export type PlatformGameId = "gta6-free-trial" | "mountain-drift" | "metro-rush" | "minecraft" | "among-us";
+export type PlatformGameId = "gta6-free-trial" | "mountain-drift" | "metro-rush" | "minecraft" | "among-us" | "escape-room";
 
 export const platformGames: readonly PlatformGame[] = [
   {
@@ -43,7 +41,6 @@ export const platformGames: readonly PlatformGame[] = [
     launchPath: `${basePath}/play/`,
     available: true,
     featured: true,
-    trialDurationMs: FREE_TRIAL_DURATION_MS,
     devices: ["Mac", "Windows", "Linux", "iPad"],
     keyboard: true,
     controller: true,
@@ -58,6 +55,7 @@ export const platformGames: readonly PlatformGame[] = [
     genre: "Drift racing",
     launchPath: `${basePath}/mountain-drift/loading.html`,
     available: true,
+    welcomePreview: true,
     standalone: true,
     launchErrorPath: `${basePath}/mountain-drift/error.html`,
     devices: ["Desktop", "Touchscreen"],
@@ -86,6 +84,7 @@ export const platformGames: readonly PlatformGame[] = [
     genre: "Endless runner",
     launchPath: `${basePath}/metro-rush/loading.html`,
     available: true,
+    welcomePreview: true,
     standalone: true,
     devices: ["Desktop", "Touchscreen"],
     keyboard: true,
@@ -111,6 +110,7 @@ export const platformGames: readonly PlatformGame[] = [
     genre: "Open-world sandbox",
     launchPath: `${basePath}/minecraft/loading.html`,
     available: true,
+    welcomePreview: true,
     standalone: true,
     devices: ["Desktop"],
     keyboard: true,
@@ -131,9 +131,10 @@ export const platformGames: readonly PlatformGame[] = [
   },
   {
     id: "among-us",
+    sessionProtocol: "among-us",
     title: "Among Us",
     edition: "Among Us (Browser Edition)",
-    description: "Explore a spaceship, complete tasks, uncover hidden Impostors, and survive intense emergency meetings. Play as a randomly assigned Crewmate or Impostor alongside AI-controlled bots in an offline single-player match.",
+    description: "Explore a spaceship, complete tasks, uncover hidden Impostors, and survive intense emergency meetings. Play as a randomly assigned Crewmate or Impostor alongside other players in an online multi-player match.",
     cover: `${basePath}/assets/among-us/logo.webp`,
     background: `${basePath}/assets/among-us/background.jpg`,
     genre: "Social Deduction",
@@ -153,6 +154,33 @@ export const platformGames: readonly PlatformGame[] = [
         { file: "amongmedia3.webp", description: "A crewmate approaching a task in Storage" },
         { file: "amongmedia4.webp", description: "Players gathered in the lobby" },
         { file: "amongmedia5.webp", description: "An Impostor encounter" },
+      ],
+    },
+  },
+  {
+    id: "escape-room",
+    title: "Escape Room: The Lost Archive",
+    description: "You are inside a locked archive. Find hidden clues, solve the locks, restore power and unlock the exit.",
+    cover: `${basePath}/assets/escape-room/logo.webp`,
+    background: `${basePath}/assets/escape-room/background.webp`,
+    genre: "Puzzle",
+    launchPath: `${basePath}/escape-room/game.html`,
+    available: true,
+    welcomePreview: true,
+    standalone: true,
+    sessionProtocol: "escape-room",
+    devices: ["Desktop", "Touchscreen"],
+    keyboard: true,
+    controller: false,
+    input: "Keyboard and mouse or touch controls",
+    media: {
+      path: `${basePath}/assets/escape-room/`,
+      images: [
+        { file: "escapemedia1.jpeg", description: "Wood-paneled train corridor" },
+        { file: "escapemedia2.jpeg", description: "Study with a tall moonlit window" },
+        { file: "escapemedia3.jpeg", description: "Candlelit library and desk" },
+        { file: "escapemedia4.webp", description: "Book-lined room with a dark wooden counter" },
+        { file: "escapemedia5.jpeg", description: "Archive desk and symbol-marked lockbox" },
       ],
     },
   },

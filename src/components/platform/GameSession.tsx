@@ -1,12 +1,20 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { setFreeTrialRouteActive } from "@/lib/free-trial";
 import { RETURN_TO_PLATFORM } from "@/lib/platform-session";
 import type { PlatformGame } from "@/lib/platform-games";
 import { House, Maximize } from "lucide-react";
 import type { ResolvedPerformanceMode } from "@/lib/device-performance";
 import styles from "./PlatformHome.module.css";
+
+declare global {
+  interface Window {
+    platformEmbeddedSession?: {
+      stop: () => void;
+    };
+    stopAmongUs?: () => void;
+  }
+}
 
 type LaunchPhase = "loading" | "loader-ready" | "starting-game" | "playing" | "failed";
 
@@ -34,7 +42,6 @@ export function GameSession({ game, reducedMotion, performanceMode, onRetryPerfo
       try {
         element.contentWindow.postMessage({ channel: "platform-host", type: "stop" }, window.location.origin);
         element.contentWindow.stillwaterEmbed?.stop();
-        (element.contentWindow as Window & { stopAmongUs?: () => void }).stopAmongUs?.();
         element.contentDocument?.querySelectorAll<HTMLMediaElement>("audio, video").forEach((media) => {
           media.pause();
           media.removeAttribute("src");
@@ -105,7 +112,11 @@ export function GameSession({ game, reducedMotion, performanceMode, onRetryPerfo
   }, [amongUs]);
 
   function checkFrame(element: HTMLIFrameElement) {
-    if (amongUs && !(element.contentWindow as (Window & { stopAmongUs?: () => void }) | null)?.stopAmongUs) {
+    if (
+      amongUs &&
+      typeof element.contentWindow?.platformEmbeddedSession?.stop !== "function" &&
+      typeof element.contentWindow?.stopAmongUs !== "function"
+    ) {
       setPhase("failed");
       return;
     }
@@ -136,7 +147,6 @@ export function GameSession({ game, reducedMotion, performanceMode, onRetryPerfo
     if (playStarted.current !== null) playedMs.current += performance.now() - playStarted.current;
     playStarted.current = null;
     const timer = window.setTimeout(() => {
-      if (game.trialDurationMs) setFreeTrialRouteActive(false);
       finishReturn(Math.round(playedMs.current));
     }, reducedMotion ? 0 : 320);
     return () => window.clearTimeout(timer);

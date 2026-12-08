@@ -85,9 +85,11 @@ function play() {
   notify("game-ready");
 }
 
-window.stopAmongUs = () => {
-  state = "stopped";
-  stop();
+window.platformEmbeddedSession = {
+  stop() {
+    state = "stopped";
+    stop();
+  },
 };
 addEventListener("message", (event) => {
   if (event.origin !== location.origin) return;
@@ -95,7 +97,7 @@ addEventListener("message", (event) => {
     fail("The game encountered an error. Please try again.");
   }
   if (event.source === parent && event.data?.channel === "platform-host" && event.data.type === "stop") {
-    window.stopAmongUs();
+    window.platformEmbeddedSession.stop();
   }
 });
 $("retry").onclick = () => location.reload();

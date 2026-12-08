@@ -3,7 +3,6 @@ import { test } from "node:test";
 import { chromium } from "playwright";
 
 const url = process.env.PLATFORM_TEST_URL ?? "http://127.0.0.1:3000/";
-const trialKey = "grand-theft-gta.free-trial.expires-at";
 const baseOptions = { viewport: { width: 1440, height: 900 } };
 
 async function browserPage(context, options = baseOptions, init) {
@@ -48,6 +47,25 @@ test("startup rotates platform inspirations in order and keeps the prefix statio
   assert.equal(await prefix.count(), 0);
 });
 
+test("Welcome dashboard includes a card for every game", async (context) => {
+  const page = await browserPage(context);
+  await welcome(page);
+  for (const title of [
+    "GTA 6 Free Trial",
+    "Mountain Drift",
+    "Metro Rush",
+    "Minecraft",
+    "Among Us",
+    "Escape Room: The Lost Archive",
+  ]) {
+    const card = page.getByRole("article").filter({
+      has: page.getByRole("heading", { name: title, exact: true }),
+    });
+    await card.waitFor();
+    await card.getByRole("button", { name: "View game", exact: true }).waitFor();
+  }
+});
+
 test("platform navigation, search, settings, library and media keep one top-level URL", async (context) => {
   const page = await browserPage(context);
   await welcome(page);
@@ -55,13 +73,10 @@ test("platform navigation, search, settings, library and media keep one top-leve
   const initialUrl = page.url();
   let navigations = 0;
   page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) navigations++; });
-  assert.equal(await page.evaluate((key) => localStorage.getItem(key), trialKey), null);
-
   await tile(page, "Welcome").focus();
   await page.keyboard.press("ArrowRight");
   await page.getByRole("region", { name: "GTA 6 Free Trial home screen" }).getByRole("button", { name: "Play", exact: true }).waitFor();
   assert.equal(await tile(page, "GTA 6 Free Trial").getAttribute("aria-pressed"), "true");
-  assert.equal(await page.evaluate((key) => localStorage.getItem(key), trialKey), null);
   await page.keyboard.press("ArrowRight");
   await page.getByRole("heading", { name: "Mountain Drift", exact: true }).waitFor();
   await page.keyboard.press("ArrowRight");
@@ -125,12 +140,15 @@ test("full HOT badge overlaps the card at phone size and the layout fits", async
   assert.ok(geometry.fits);
 });
 
-test("Play pauses within a visit, handles expiry, and starts fresh on reload", async (context) => {
+test("Play has no time limit and Home returns to the game selection", async (context) => {
   const page = await browserPage(context);
   await welcome(page);
   const initialUrl = page.url();
   await tile(page, "GTA 6 Free Trial").click();
-  const play = page.getByRole("region", { name: "GTA 6 Free Trial home screen" }).getByRole("button", { name: "Play", exact: true });
+  const gameHome = page.getByRole("region", { name: "GTA 6 Free Trial home screen" });
+  assert.ok(await gameHome.getByText(/Pre-Installed/i).count());
+  assert.equal(await gameHome.getByText(/5 Hour/i).count(), 0);
+  const play = gameHome.getByRole("button", { name: "Play", exact: true });
   const session = page.locator("iframe[title='GTA 6 Free Trial gameplay']");
   const runtime = session.contentFrame();
 
@@ -144,45 +162,74 @@ test("Play pauses within a visit, handles expiry, and starts fresh on reload", a
   }
 
   await launch();
-  const timer = runtime.getByLabel("Free Trial Time Remaining");
-  await timer.waitFor();
-  const timerBox = await timer.boundingBox();
-  const homeBox = await runtime.getByRole("button", { name: "Home", exact: true }).boundingBox();
-  assert.ok(homeBox.x >= timerBox.x + timerBox.width);
-  assert.ok(Math.abs(homeBox.y + homeBox.height / 2 - timerBox.y - timerBox.height / 2) < 2);
+  assert.equal(await runtime.getByLabel("Free Trial Time Remaining").count(), 0);
+  assert.equal(await page.evaluate(() => "__gtgtaFreeTrial" in window), false);
+  assert.equal(await runtime.getByRole("dialog", { name: "Free Trial Ended" }).count(), 0);
   await runtime.locator("#game").waitFor();
   await runtime.getByRole("button", { name: "Home", exact: true }).click();
   await session.waitFor({ state: "detached" });
-  const trial = await page.evaluate(() => window.__gtgtaFreeTrial);
-  assert.equal(trial.status, "paused");
-  assert.ok(trial.remainingMs > 4.9 * 60 * 60 * 1000);
   assert.equal(await tile(page, "GTA 6 Free Trial").getAttribute("aria-pressed"), "true");
-
-  await launch();
-  await page.evaluate(() => {
-    window.__gtgtaFreeTrial = { status: "running", expiresAt: Date.now() - 1 };
-  });
-  const expired = runtime.getByRole("dialog", { name: "Free Trial Ended" });
-  await expired.waitFor();
-  assert.doesNotMatch(await expired.innerText(), /fan[- ]?made|simulation/i);
-  await runtime.getByRole("link", { name: "Home", exact: true }).click();
-  await session.waitFor({ state: "detached" });
-  assert.deepEqual(await page.evaluate(() => window.__gtgtaFreeTrial), { status: "paused", remainingMs: 0 });
-  assert.equal(await page.evaluate((key) => localStorage.getItem(key), trialKey), null);
   assert.equal(page.url(), initialUrl);
-
-  await page.evaluate((key) => {
-    localStorage.setItem(key, JSON.stringify({ status: "paused", remainingMs: 0 }));
-  }, trialKey);
-  await page.reload();
-  await welcome(page);
-  await tile(page, "GTA 6 Free Trial").click();
-  await launch();
-  await timer.waitFor();
-  const freshTrial = await page.evaluate(() => window.__gtgtaFreeTrial.expiresAt - Date.now());
-  assert.ok(freshTrial > 4.99 * 60 * 60 * 1000 && freshTrial <= 5 * 60 * 60 * 1000);
 });
 
+test("Palmera Bay opens in a new tab without loading the local GTA mini-game", async (context) => {
+  const page = await browserPage(context);
+  await welcome(page);
+  await tile(page, "GTA 6 Free Trial").click();
+  await page.getByRole("region", { name: "GTA 6 Free Trial home screen" })
+    .getByRole("button", { name: "Play", exact: true }).click();
+  await page.getByRole("dialog", { name: "GAME COMPATIBILITY" })
+    .getByRole("button", { name: "Continue", exact: true }).click();
+
+  const session = page.locator("iframe[title='GTA 6 Free Trial gameplay']");
+  const runtime = session.contentFrame();
+  await runtime.locator("#game").waitFor();
+  assert.equal(await runtime.getByLabel("Free Trial Time Remaining").count(), 0);
+  assert.equal(await page.evaluate(() => "__gtgtaFreeTrial" in window), false);
+  await runtime.getByRole("button", { name: "Home", exact: true }).waitFor();
+  assert.equal(await runtime.locator("#stillwater, iframe").count(), 0);
+
+  await runtime.locator("html").evaluate(() => {
+    clearTimeout(loadingTimer);
+    scene = "loading";
+    downloadReady = true;
+    launchReady = true;
+    launchProgress = 100;
+    returningFromIntro = true;
+    downloadHud.setAttribute("data-resuming", "");
+    downloadHud.setAttribute("data-complete", "");
+    const start = downloadHud.querySelector(".download-start");
+    start.hidden = false;
+    start.querySelector(".button-label").textContent = "Continue";
+  });
+  const popupPromise = page.waitForEvent("popup");
+  await runtime.locator(".download-start").click();
+  const popup = await popupPromise;
+  await popup.waitForURL("https://palmerabay.blametheprompt.com/stage-4/");
+  assert.equal(await popup.evaluate(() => window.opener), null);
+  assert.equal(await runtime.locator("#download-detail").innerText(), "GTA 6 Free Trial has been opened.");
+});
+
+test("a blocked Palmera Bay tab shows the existing retry message", async (context) => {
+  const page = await browserPage(context);
+  await page.goto(new URL("play/", page.url()).href);
+  await page.locator("#game").waitFor();
+  await page.evaluate(() => {
+    clearTimeout(loadingTimer);
+    scene = "loading";
+    downloadReady = true;
+    launchReady = true;
+    launchProgress = 100;
+    returningFromIntro = true;
+    downloadHud.setAttribute("data-resuming", "");
+    downloadHud.setAttribute("data-complete", "");
+    downloadHud.querySelector(".download-start").hidden = false;
+    window.open = () => null;
+  });
+  await page.locator(".download-start").click();
+  await page.locator("#download-detail").getByText("Your browser blocked the new tab.", { exact: false }).waitFor();
+  assert.equal((await page.locator(".download-start .button-label").innerText()).toLowerCase(), "retry");
+});
 
 test("Mountain Drift loads the supplied game, exposes its media, and returns to its tab", async (context) => {
   const page = await browserPage(context);
@@ -223,7 +270,6 @@ test("Mountain Drift loads the supplied game, exposes its media, and returns to 
   await page.getByRole("button", { name: "Home", exact: true }).click();
   await session.waitFor({ state: "detached" });
   assert.equal(await tile(page, "Mountain Drift").getAttribute("aria-pressed"), "true");
-  assert.equal(await page.evaluate((key) => localStorage.getItem(key), trialKey), null);
   assert.equal(page.url(), home);
 });
 
@@ -267,6 +313,8 @@ test("Among Us launches on demand, runs an offline bot match, and releases its f
   });
 
   await welcome(page);
+  const closeNotice = page.getByRole("button", { name: "Close notification" });
+  if (await closeNotice.isVisible()) await closeNotice.click();
   const preview = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Among Us", exact: true }) });
   await preview.getByRole("button", { name: "View game" }).click();
   const panel = page.getByRole("region", { name: "Among Us", exact: true });
@@ -288,9 +336,19 @@ test("Among Us launches on demand, runs an offline bot match, and releases its f
 
   await panel.getByRole("button", { name: "Play", exact: true }).click();
   const loader = page.frameLocator('iframe[title="Among Us gameplay"]');
-  await loader.locator("#ready").click({ timeout: 20_000 });
+  await loader.locator("#ready").waitFor({ timeout: 20_000 });
+  const runnerGap = await loader.locator("#fill").evaluate((fill) => {
+    const fillEnd = fill.getBoundingClientRect().right;
+    const runnerStart = document.querySelector("#bob").getBoundingClientRect().left;
+    return Math.abs(fillEnd - runnerStart);
+  });
+  assert.ok(runnerGap < 2, `The loader runner should touch the progress fill; gap was ${runnerGap}px.`);
+  await loader.locator("#ready").click();
   const game = loader.frameLocator("#game");
+  assert.deepEqual(await game.locator("#count option").allTextContents(), ["8 players", "6 players", "10 players"]);
   await game.locator("#start").click();
+  await game.getByRole("heading", { name: "Finding Nearby Players", exact: true }).waitFor();
+  assert.equal(await game.locator("#lobby .eyebrow, #searchCount").count(), 0);
   await game.locator("#hud.show").waitFor({ timeout: 20_000 });
   const canvas = game.locator("#world");
   const before = await canvas.evaluate(() => window.__amongState());

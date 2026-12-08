@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { AccountProvider } from "@/components/sites/gtgta/AccountProvider";
-import { FreeTrialTimer } from "@/components/sites/gtgta/FreeTrialTimer";
 import { PlatformStateProvider } from "@/components/platform/PlatformState";
 import "./site.css";
 
@@ -8,7 +7,7 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const homePath = `${basePath}/`;
 const previewTitle = "GTA 6 Free Trial";
 const previewDescription =
-  "Play a five-hour trial of the open-world browser sandbox.";
+  "Explore the fan-made open-world browser sandbox inspired by Grand Theft Auto VI.";
 const socialPreviewImage =
   "https://evanlcode.github.io/gta6/assets/social-sharing-preview.png";
 
@@ -98,7 +97,7 @@ export default function RootLayout({
       <body>
         <PlatformStateProvider>
           <AccountProvider>
-            <FreeTrialTimer>{children}</FreeTrialTimer>
+            {children}
           </AccountProvider>
         </PlatformStateProvider>
       </body>
