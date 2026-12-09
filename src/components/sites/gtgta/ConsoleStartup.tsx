@@ -331,10 +331,10 @@ export function ConsoleStartup() {
                   <img src={`${basePath}/assets/ps5-pro-console-logo.png`} alt="" className={styles.cardIcon} />
                 </span>
                 <span className={styles.cardModel}>PS5 Pro</span>
-                <span className={styles.cardSubtitle}>Enhanced Model</span>
-                <span className={styles.cardDescription}>Enhanced gaming experience</span>
+                <span className={styles.cardSubtitle}>Pro Model</span>
+                <span className={styles.cardDescription}>Pro gaming experience</span>
                 <span className={styles.cardFeature}>Longer queue times due to high demand</span>
-                <span className={styles.cardFeature}>Enhanced graphics quality</span>
+                <span className={styles.cardFeature}>Pro graphics quality</span>
               </button>
             </div>
             <button type="button" className={styles.continueButton} onClick={confirmProfile}>

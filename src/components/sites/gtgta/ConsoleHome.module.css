@@ -728,7 +728,11 @@
 }
 
 .embeddedConsole .logo {
-  border-radius: 0.65rem;
+  width: clamp(12.5rem, 24vw, 20rem);
+  aspect-ratio: 1.52;
+  border-radius: 0.85rem;
+  overflow: hidden;
+  background-size: cover;
 }
 
 .embeddedConsole[data-game="escape-room"] .logo {

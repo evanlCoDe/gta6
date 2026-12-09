@@ -218,6 +218,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  isolation: isolate;
   border: 1px solid #91b8d35c;
   border-radius: 22px;
   padding: 20px 24px 24px;
@@ -313,9 +314,11 @@
   height: 92px;
   display: grid;
   place-items: center;
+  flex: 0 0 92px;
   margin: 2px 0 10px;
   border: 1px solid #ffffff08;
   border-radius: 8px;
+  overflow: hidden;
   background: #020818;
   box-shadow: inset 0 0 18px #0e5eaa1a;
 }
@@ -330,12 +333,16 @@
 }
 
 .cardModel {
+  position: relative;
+  z-index: 2;
   font-size: 26px;
   font-weight: 800;
   letter-spacing: -.04em;
 }
 
 .cardSubtitle {
+  position: relative;
+  z-index: 2;
   margin-top: 3px;
   color: #91cff1;
   font-size: 12px;

@@ -626,7 +626,7 @@ export function PlatformHome({ preloading = false }: { preloading?: boolean }) {
                   window.sessionStorage.setItem("ps5-online-console-profile", value);
                 }}>
                   <option value="ps5">PS5 — Standard</option>
-                  <option value="ps5-pro">PS5 Pro — Enhanced</option>
+                  <option value="ps5-pro">PS5 Pro</option>
                 </select>
               </label>
               <button className={styles.settingButton} type="button" onClick={() => void toggleFullscreen()}>
