@@ -134,6 +134,11 @@ export function PlatformHome({ preloading = false }: { preloading?: boolean }) {
   const [fullscreen, setFullscreen] = useState(false);
   const [fullscreenMessage, setFullscreenMessage] = useState("");
   const [visible, setVisible] = useState(false);
+  const [consoleProfile, setConsoleProfile] = useState<"ps5" | "ps5-pro">(() =>
+    typeof window !== "undefined" && window.sessionStorage.getItem("ps5-online-console-profile") === "ps5-pro"
+      ? "ps5-pro"
+      : "ps5",
+  );
   const dialog = useRef<HTMLDialogElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const rail = useRef<HTMLDivElement>(null);
@@ -611,6 +616,17 @@ export function PlatformHome({ preloading = false }: { preloading?: boolean }) {
                   <option value="performance">Performance Mode</option>
                   <option value="balanced">Balanced Mode</option>
                   <option value="quality">High Quality Mode</option>
+                </select>
+              </label>
+              <label className={styles.settingRow}>
+                <strong>Virtual console</strong>
+                <select value={consoleProfile} onChange={(event) => {
+                  const value = event.target.value === "ps5-pro" ? "ps5-pro" : "ps5";
+                  setConsoleProfile(value);
+                  window.sessionStorage.setItem("ps5-online-console-profile", value);
+                }}>
+                  <option value="ps5">PS5 — Standard</option>
+                  <option value="ps5-pro">PS5 Pro — Enhanced</option>
                 </select>
               </label>
               <button className={styles.settingButton} type="button" onClick={() => void toggleFullscreen()}>

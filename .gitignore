@@ -48,11 +48,16 @@ next-env.d.ts
 # Local temp files
 temp/
 
-# Keep the edited clips used by this project in the repository.
+# Keep startup clips and their browser-compatible encodes in the repository.
 public/assets/*.mp4
 !public/assets/gta6bootup.mp4
 !public/assets/studio.mp4
 !public/assets/studio-720.mp4
 !public/assets/opening.mp4
 !public/assets/opening-720.mp4
+!public/assets/ps-login.mp4
+!public/assets/ps-login-h264.mp4
+!public/assets/ps-bootup-startup.mp4
+!public/assets/ps-bootup-h264.mp4
+!public/assets/ps-bootup-cropped-h264.mp4
 public/.game-sync-*/

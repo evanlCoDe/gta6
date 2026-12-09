@@ -1,192 +1,404 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { PlatformHome } from "@/components/platform/PlatformHome";
 import styles from "./ConsoleStartup.module.css";
 
-const stages = [
-  "Preparing your game library…",
-  "Loading platform artwork…",
-  "Getting your dashboard ready…",
-  "Checking device compatibility…",
-  "Finishing startup…",
-];
+type Phase = "checking" | "intro" | "selection" | "queue" | "ready" | "boot" | "complete";
+type ConsoleProfile = "ps5" | "ps5-pro";
+type VideoStage = "intro" | "boot";
 
-const percentPerStage = 100 / stages.length;
-const completionHold = 180;
-const fadeDuration = 300;
-const soundPath = (process.env.NEXT_PUBLIC_BASE_PATH ?? "") + "/assets/console-startup.mp3";
-const platformNames = [
-  ["PlayStation", " Network"],
-  ["Steam", ""],
-  ["Epic Games", ""],
-  ["Roblox", ""],
-  ["Xbox", " Network"],
-] as const;
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const startupKey = "ps5-online-startup-complete";
+const profileKey = "ps5-online-console-profile";
+const queueDurationKey = (profile: ConsoleProfile) => `ps5-online-queue-seconds-${profile}`;
+const introVideoPath = `${basePath}/assets/ps-login-h264.mp4`;
+const bootVideoPath = `${basePath}/assets/ps-bootup-cropped-h264.mp4`;
 
-const subscribeToConnection = () => () => {};
-const getSecureConnection = () => window.location.protocol === "https:" && window.isSecureContext;
-const getServerSecureConnection = () => false;
+const transitionDuration = 700;
 
-function PlatformName({ index }: { index: number }) {
-  const [name, suffix] = platformNames[index];
-  return <>{name}<sup className={styles.trademark}>®</sup>{suffix}</>;
+function readProfile(): ConsoleProfile {
+  return window.sessionStorage.getItem(profileKey) === "ps5-pro" ? "ps5-pro" : "ps5";
 }
-const rotationInterval = 1500;
-const fadeInterval = 170;
 
-let startupCompleted = false;
-
-function startupCheckpoints() {
-  const duration = 3000 + Math.random() * 7000;
-  const weights = stages.map(() => 0.85 + Math.random() * 0.5);
-  if (Math.random() < 0.65) {
-    const middleStage = 1 + Math.floor(Math.random() * (stages.length - 2));
-    weights[middleStage] += 0.75;
+function readOrChooseDuration(profile: ConsoleProfile) {
+  const key = queueDurationKey(profile);
+  const saved = Number(window.sessionStorage.getItem(key));
+  if (Number.isInteger(saved) &&
+      saved >= (profile === "ps5-pro" ? 20 : 10) &&
+      saved <= (profile === "ps5-pro" ? 60 : 30)) {
+    return saved;
   }
 
-  const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
-  let time = 0;
-  return weights.map((weight) => {
-    time += duration * weight / totalWeight;
-    return time;
-  });
+  const minimum = profile === "ps5-pro" ? 20 : 10;
+  const maximum = profile === "ps5-pro" ? 60 : 30;
+  const duration = Math.floor(minimum + Math.random() * (maximum - minimum + 1));
+  window.sessionStorage.setItem(key, String(duration));
+  return duration;
 }
 
-function progressAt(elapsed: number, checkpoints: number[]) {
-  const index = checkpoints.findIndex((end) => elapsed < end);
-  if (index === -1) return 100;
-
-  const start = index === 0 ? 0 : checkpoints[index - 1];
-  const fraction = (elapsed - start) / (checkpoints[index] - start);
-  const eased = fraction * fraction * (3 - 2 * fraction);
-  return (index + eased) * percentPerStage;
+function randomInteger(minimum: number, maximum: number) {
+  return Math.floor(minimum + Math.random() * (maximum - minimum + 1));
 }
 
 export function ConsoleStartup() {
-  const fill = useRef<HTMLDivElement>(null);
-  const soundtrack = useRef<HTMLAudioElement>(null);
-  const [percent, setPercent] = useState(0);
-  const [phase, setPhase] = useState<"connecting" | "leaving" | "ready">(
-    startupCompleted ? "ready" : "connecting",
-  );
-  const secureConnection = useSyncExternalStore(
-    subscribeToConnection,
-    getSecureConnection,
-    getServerSecureConnection,
-  );
-  const [status, setStatus] = useState(0);
+  const introVideo = useRef<HTMLVideoElement>(null);
+  const bootVideo = useRef<HTMLVideoElement>(null);
+  const profileButtons = useRef<Record<ConsoleProfile, HTMLButtonElement | null>>({
+    ps5: null,
+    "ps5-pro": null,
+  });
+  const queueStartPosition = useRef(0);
+  const timers = useRef<number[]>([]);
+  const [phase, setPhase] = useState<Phase>("checking");
+  const [profile, setProfile] = useState<ConsoleProfile>("ps5");
+  const [queueDuration, setQueueDuration] = useState(0);
+  const [queuePosition, setQueuePosition] = useState(0);
+  const [queueStatus, setQueueStatus] = useState("Preparing your PS5 session...");
   const [statusFading, setStatusFading] = useState(false);
-  const stage = Math.min(stages.length - 1, Math.floor(percent / percentPerStage));
+  const [introLeaving, setIntroLeaving] = useState(false);
+  const [bootLeaving, setBootLeaving] = useState(false);
+  const [audioBlocked, setAudioBlocked] = useState<VideoStage | null>(null);
+  const [videoError, setVideoError] = useState<VideoStage | null>(null);
 
   useEffect(() => {
-    if (startupCompleted) return;
+    const frame = window.requestAnimationFrame(() => {
+      setProfile(readProfile());
+      window.sessionStorage.removeItem(startupKey);
+      setPhase("intro");
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
-    let index = 0;
-    let fadeTimer = 0;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const statusTimer = window.setInterval(() => {
-      index = (index + 1) % platformNames.length;
-      setStatus(index);
-      setStatusFading(false);
-      if (!reducedMotion) {
-        fadeTimer = window.setTimeout(() => setStatusFading(true), rotationInterval - fadeInterval);
+  const playVideo = useCallback((stage: VideoStage) => {
+    const video = stage === "intro" ? introVideo.current : bootVideo.current;
+    if (!video) return;
+    setVideoError(null);
+    setAudioBlocked(null);
+    video.muted = false;
+    if (stage === "boot") video.currentTime = 0;
+    void video.play().catch(() => {
+      video.muted = true;
+      if (stage === "boot") setAudioBlocked(stage);
+      void video.play().catch(() => setVideoError(stage));
+    });
+  }, []);
+
+  useEffect(() => {
+    if (phase === "intro") playVideo("intro");
+    if (phase === "boot") playVideo("boot");
+  }, [phase, playVideo]);
+
+  useEffect(() => {
+    if (phase !== "intro" && phase !== "boot") return;
+    function preventVideoShortcuts(event: globalThis.KeyboardEvent) {
+      const target = event.target;
+      if (target instanceof HTMLElement && target.closest("[data-enable-video-audio]")) return;
+      const key = event.key.toLowerCase();
+      if (key === " " || key === "enter" || key === "f8" ||
+          key === "arrowleft" || key === "arrowright" || key === "home" ||
+          key === "end" || key === "j" || key === "k" || key === "l" ||
+          key === "mediaplaypause" || key === "mediastop" ||
+          key === "audioplay" || key === "audiopause") {
+        event.preventDefault();
+        event.stopPropagation();
       }
-    }, rotationInterval);
-    if (!reducedMotion) fadeTimer = window.setTimeout(() => setStatusFading(true), rotationInterval - fadeInterval);
+    }
 
-    const checkpoints = startupCheckpoints();
-    const start = performance.now();
-    const audio = soundtrack.current;
-    let frame = 0;
-    let leaveTimer = 0;
-    let finishTimer = 0;
+    document.addEventListener("keydown", preventVideoShortcuts, true);
+    return () => document.removeEventListener("keydown", preventVideoShortcuts, true);
+  }, [phase]);
 
-    function tick(now: number) {
-      const progress = progressAt(Math.max(0, now - start), checkpoints);
-      fill.current?.style.setProperty("--progress", String(progress / 100));
-      setPercent(Math.floor(progress));
+  useEffect(() => {
+    if (phase !== "queue") return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const durationMs = queueDuration * 1000;
+    const startPosition = queueStartPosition.current;
+    const effectTimers: number[] = [];
 
-      if (progress < 100) {
-        frame = requestAnimationFrame(tick);
+    const schedule = (callback: () => void, delay: number) => {
+      const timer = window.setTimeout(callback, delay);
+      effectTimers.push(timer);
+      timers.current.push(timer);
+    };
+
+    const updateStatus = (message: string) => {
+      if (reducedMotion) {
+        setQueueStatus(message);
         return;
       }
 
-      leaveTimer = window.setTimeout(() => setPhase("leaving"), completionHold);
-      finishTimer = window.setTimeout(() => {
-        window.clearInterval(statusTimer);
-        window.clearTimeout(fadeTimer);
-        startupCompleted = true;
-        audio?.pause();
-        setPhase("ready");
-      }, completionHold + (reducedMotion ? 0 : fadeDuration));
+      setStatusFading(true);
+      schedule(() => {
+        setQueueStatus(message);
+        setStatusFading(false);
+      }, 180);
+    };
+
+    const positionChanges = Math.max(0, startPosition - 1);
+    if (positionChanges > 0) {
+      const weights = Array.from({ length: positionChanges }, () => 0.7 + Math.random() * 0.6);
+      const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+      const firstChangeAt = durationMs * 0.12;
+      const positionWindow = durationMs * 0.56;
+      let elapsed = firstChangeAt;
+
+      weights.forEach((weight, index) => {
+        elapsed += positionWindow * (weight / totalWeight);
+        const nextPosition = startPosition - index - 1;
+        schedule(() => setQueuePosition(nextPosition), elapsed);
+      });
     }
 
-    // Browsers can require a gesture before they allow sound.
-    audio?.play().catch(() => {});
-    frame = requestAnimationFrame(tick);
+    schedule(() => updateStatus("You're next in line."), durationMs * 0.7);
+    schedule(() => updateStatus("Preparing your selected console..."), durationMs * 0.8);
+    schedule(() => updateStatus("Finalizing session..."), durationMs * 0.9);
+    schedule(() => updateStatus("Session ready."), Math.max(0, durationMs - 650));
+    schedule(() => setPhase("ready"), durationMs);
 
     return () => {
-      cancelAnimationFrame(frame);
-      window.clearTimeout(leaveTimer);
-      window.clearTimeout(finishTimer);
-      window.clearInterval(statusTimer);
-      window.clearTimeout(fadeTimer);
-      audio?.pause();
+      effectTimers.forEach((timer) => window.clearTimeout(timer));
+      timers.current = timers.current.filter((timer) => !effectTimers.includes(timer));
     };
-  }, []);
+  }, [phase, queueDuration]);
+
+  useEffect(() => {
+    if (phase !== "ready") return;
+    const timer = window.setTimeout(() => setPhase("boot"), 1000);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
+
+  function releaseVideo(video: HTMLVideoElement | null) {
+    if (!video) return;
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  }
+
+  function finishIntro() {
+    if (introLeaving) return;
+    setIntroLeaving(true);
+    window.setTimeout(() => {
+      releaseVideo(introVideo.current);
+      setAudioBlocked(null);
+      setVideoError(null);
+      setIntroLeaving(false);
+      setPhase("selection");
+    }, transitionDuration);
+  }
+
+  function selectProfile(next: ConsoleProfile) {
+    setProfile(next);
+    window.sessionStorage.setItem(profileKey, next);
+  }
+
+  function navigateProfile(event: KeyboardEvent<HTMLButtonElement>, current: ConsoleProfile) {
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+    event.preventDefault();
+    const next = current === "ps5" ? "ps5-pro" : "ps5";
+    selectProfile(next);
+    profileButtons.current[next]?.focus();
+  }
+
+  function confirmProfile() {
+    window.sessionStorage.setItem(profileKey, profile);
+    const duration = readOrChooseDuration(profile);
+    const startPosition = profile === "ps5-pro" ? randomInteger(8, 20) : randomInteger(2, 8);
+    queueStartPosition.current = startPosition;
+    setQueuePosition(startPosition);
+    setQueueStatus(`Preparing your ${profile === "ps5-pro" ? "PS5 Pro" : "PS5"} session...`);
+    setQueueDuration(duration);
+    setStatusFading(false);
+    setPhase("queue");
+  }
+
+  function cancelQueue() {
+    timers.current.forEach(window.clearTimeout);
+    timers.current = [];
+    setPhase("selection");
+  }
+
+  function finishBoot() {
+    if (bootLeaving) return;
+    setBootLeaving(true);
+    window.setTimeout(() => {
+      releaseVideo(bootVideo.current);
+      setAudioBlocked(null);
+      setVideoError(null);
+      setBootLeaving(false);
+      setPhase("complete");
+    }, transitionDuration);
+  }
+
+  function enableAudio(stage: VideoStage) {
+    const video = stage === "intro" ? introVideo.current : bootVideo.current;
+    if (!video) return;
+    video.muted = false;
+    void video.play().then(() => setAudioBlocked(null)).catch(() => {
+      video.muted = true;
+      setAudioBlocked(stage);
+    });
+  }
+
+  const selectedName = profile === "ps5-pro" ? "PS5 Pro" : "PS5";
+  const selectedIcon = `${basePath}/assets/${profile === "ps5-pro" ? "ps5-pro-console-logo.png" : "ps5-console-logo.png"}`;
+  const homepageVisible = phase === "boot" || phase === "complete";
+  const homepageUnderBootVideo = phase === "boot";
 
   return (
-    <>
+    <div className={styles.root}>
       <div
-        inert={phase !== "ready"}
-        aria-hidden={phase !== "ready" || undefined}
-        className={phase === "ready" ? undefined : styles.preloading}
+        className={homepageUnderBootVideo ? styles.homeUnderBoot : homepageVisible ? styles.home : styles.homeHidden}
+        inert={phase === "complete" ? undefined : true}
+        aria-hidden={phase !== "complete" || undefined}
       >
-        <PlatformHome preloading={phase !== "ready"} />
+        <PlatformHome preloading={phase !== "complete"} />
       </div>
-      {phase !== "ready" && (
-        <main className={styles.startup} data-leaving={phase === "leaving" || undefined} aria-labelledby="startup-heading">
-          <div className={styles.content}>
-            <h1 className={styles.connection} id="startup-heading">
-              <span className={styles.prefix}>Connecting to</span>{" "}
-              <span className={styles.destinations}>
-                {platformNames.map(([name], index) => (
-                  <span className={styles.labelSizer} key={name} aria-hidden="true">
-                    <PlatformName index={index} />
-                  </span>
-                ))}
-                <span className={styles.statusLabel} data-fading={statusFading || undefined}>
-                  <PlatformName index={status} />
-                </span>
-              </span>
-            </h1>
-            <div className={styles.progress}>
-              <div
-                className={styles.track}
-                role="progressbar"
-                aria-label="Startup progress"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={percent}
+
+      {phase === "intro" && (
+        <section className={styles.videoStage} data-leaving={introLeaving || undefined} aria-label="Website startup video">
+          <video
+            ref={introVideo}
+            className={`${styles.video} ${styles.introVideo}`}
+            src={introVideoPath}
+            autoPlay
+            playsInline
+            preload="auto"
+            controls={false}
+            disablePictureInPicture
+            disableRemotePlayback
+            onEnded={finishIntro}
+            onError={() => {
+              setAudioBlocked(null);
+              setVideoError("intro");
+            }}
+            aria-label="Website startup animation"
+          />
+          {videoError === "intro" && (
+            <div className={styles.videoError} role="alert">
+              <p>The website startup video could not be played.</p>
+              <button type="button" onClick={() => playVideo("intro")}>Retry video</button>
+            </div>
+          )}
+        </section>
+      )}
+
+      {phase === "selection" && (
+        <main className={styles.selectionScreen} aria-labelledby="console-selection-title">
+          <div className={styles.ambient} aria-hidden="true" />
+          <div className={styles.selectionShell}>
+            <h1 id="console-selection-title">Select Your Console</h1>
+            <div className={styles.consoleGrid} role="radiogroup" aria-label="Console profile">
+              <button
+                ref={(element) => { profileButtons.current.ps5 = element; }}
+                type="button"
+                role="radio"
+                aria-checked={profile === "ps5"}
+                tabIndex={profile === "ps5" ? 0 : -1}
+                className={`${styles.consoleCard} ${profile === "ps5" ? styles.selected : ""}`}
+                onClick={() => selectProfile("ps5")}
+                onKeyDown={(event) => navigateProfile(event, "ps5")}
               >
-                <div ref={fill} className={styles.fill} />
-              </div>
-              <span className={styles.percent} aria-hidden="true">{percent}%</span>
+                <span className={styles.selectionCheck} aria-hidden="true" />
+                <span className={styles.cardIconWrap}>
+                  <img src={`${basePath}/assets/ps5-console-logo.png`} alt="" className={styles.cardIcon} />
+                </span>
+                <span className={styles.cardModel}>PS5</span>
+                <span className={styles.cardSubtitle}>Standard Model</span>
+                <span className={styles.cardDescription}>Standard gaming experience</span>
+                <span className={styles.cardFeature}>Faster session preparation</span>
+                <span className={styles.cardFeature}>High-quality graphics where supported</span>
+              </button>
+              <button
+                ref={(element) => { profileButtons.current["ps5-pro"] = element; }}
+                type="button"
+                role="radio"
+                aria-checked={profile === "ps5-pro"}
+                tabIndex={profile === "ps5-pro" ? 0 : -1}
+                className={`${styles.consoleCard} ${profile === "ps5-pro" ? styles.selected : ""}`}
+                onClick={() => selectProfile("ps5-pro")}
+                onKeyDown={(event) => navigateProfile(event, "ps5-pro")}
+              >
+                <span className={styles.selectionCheck} aria-hidden="true" />
+                <span className={styles.cardIconWrap}>
+                  <img src={`${basePath}/assets/ps5-pro-console-logo.png`} alt="" className={styles.cardIcon} />
+                </span>
+                <span className={styles.cardModel}>PS5 Pro</span>
+                <span className={styles.cardSubtitle}>Enhanced Model</span>
+                <span className={styles.cardDescription}>Enhanced gaming experience</span>
+                <span className={styles.cardFeature}>Higher graphics quality where supported</span>
+                <span className={styles.cardFeature}>Longer session preparation</span>
+              </button>
             </div>
-            <div className={styles.messages} aria-hidden="true">
-              {stages.map((message, index) => (
-                <p key={message} data-active={index === stage ? "" : undefined}>
-                  {message}
-                </p>
-              ))}
-            </div>
-            <p className="sr-only" role="status">{stages[stage]}</p>
-            {secureConnection && <p className={styles.secureStatus}>Secure Connection</p>}
+            <button type="button" className={styles.continueButton} onClick={confirmProfile}>
+              Continue <span aria-hidden="true">→</span>
+            </button>
+            <p className={styles.profileNote}>Sony® Verified</p>
           </div>
-          <audio ref={soundtrack} src={soundPath} preload="none" />
         </main>
       )}
-    </>
+
+      {phase === "queue" && (
+        <main className={styles.queueScreen} aria-label="Console connection">
+          <div className={styles.queueAmbient} aria-hidden="true" />
+          <section className={styles.queuePanel}>
+            <img src={selectedIcon} alt="" className={styles.queueIcon} />
+            <p className={styles.queueConsole}>{selectedName}</p>
+            <p className={`${styles.queueStatus} ${statusFading ? styles.statusFading : ""}`} aria-live="polite">
+              {queueStatus}
+            </p>
+            <p className={styles.queuePosition} role="status" aria-live="polite" aria-atomic="true">
+              <span>Queue Position:</span>
+              <strong key={queuePosition} className={styles.queuePositionValue}>{queuePosition}</strong>
+            </p>
+            <div className={styles.progressTrack} role="progressbar" aria-label="Virtual session preparation">
+              <span className={styles.progressSegment} />
+            </div>
+
+            <button type="button" className={styles.cancelButton} onClick={cancelQueue}>Cancel</button>
+          </section>
+        </main>
+      )}
+
+      {phase === "ready" && (
+        <main className={styles.readyScreen} aria-live="polite">
+          <div className={styles.readyCheck} aria-hidden="true">✓</div>
+          <h1>Session Ready</h1>
+        </main>
+      )}
+
+      {phase === "boot" && (
+        <section className={styles.videoStage} data-leaving={bootLeaving || undefined} aria-label="Console boot video">
+          <video
+            ref={bootVideo}
+            className={styles.video}
+            src={bootVideoPath}
+            autoPlay
+            playsInline
+            preload="auto"
+            controls={false}
+            disablePictureInPicture
+            disableRemotePlayback
+            onEnded={finishBoot}
+            onError={() => {
+              setAudioBlocked(null);
+              setVideoError("boot");
+            }}
+            aria-label={`${selectedName} boot animation`}
+          />
+          {audioBlocked === "boot" && (
+            <button type="button" className={styles.audioButton} data-enable-video-audio onClick={() => enableAudio("boot")}>
+              Enable boot-up audio
+            </button>
+          )}
+          {videoError === "boot" && (
+            <div className={styles.videoError} role="alert">
+              <p>The console boot video could not be played.</p>
+              <button type="button" onClick={() => playVideo("boot")}>Retry video</button>
+            </div>
+          )}
+        </section>
+      )}
+    </div>
   );
 }
