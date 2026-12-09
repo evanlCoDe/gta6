@@ -346,6 +346,7 @@ export function ConsoleStartup() {
             <button type="button" className={styles.continueButton} onClick={confirmProfile}>
               Continue <span aria-hidden="true">→</span>
             </button>
+            <p className={styles.profileNote}>Sony® Verified</p>
           </div>
         </main>
       )}
