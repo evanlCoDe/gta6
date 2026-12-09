@@ -320,7 +320,7 @@ export function ConsoleStartup() {
                 <span className={styles.cardSubtitle}>Standard Model</span>
                 <span className={styles.cardDescription}>Standard gaming experience</span>
                 <span className={styles.cardFeature}>Shorter queue times</span>
-                <span className={styles.cardFeature}>High-quality graphics</span>
+                <span className={styles.cardFeature}>High quality graphics</span>
               </button>
               <button
                 ref={(element) => { profileButtons.current["ps5-pro"] = element; }}
