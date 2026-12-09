@@ -287,7 +287,14 @@ export function ConsoleStartup() {
         <main className={styles.selectionScreen} aria-labelledby="console-selection-title">
           <div className={styles.ambient} aria-hidden="true" />
           <div className={styles.selectionShell}>
-            <h1 id="console-selection-title">Select Your Console</h1>
+            <div className={styles.cloudEyebrow}>
+              <img
+                src={`${basePath}/assets/cloud-gaming-logo.png`}
+                alt="Cloud Gaming"
+                className={styles.cloudGlyph}
+              />
+            </div>
+            <h1 id="console-selection-title">Select Your Cloud Console.</h1>
             <div className={styles.consoleGrid} role="radiogroup" aria-label="Console profile">
               <button
                 ref={(element) => { profileButtons.current.ps5 = element; }}
@@ -295,7 +302,7 @@ export function ConsoleStartup() {
                 role="radio"
                 aria-checked={profile === "ps5"}
                 tabIndex={profile === "ps5" ? 0 : -1}
-                className={`${styles.consoleCard} ${profile === "ps5" ? styles.selected : ""}`}
+                className={`${styles.consoleCard} ${styles.ps5Card} ${profile === "ps5" ? styles.selected : ""}`}
                 onClick={() => selectProfile("ps5")}
                 onKeyDown={(event) => navigateProfile(event, "ps5")}
               >
@@ -306,8 +313,8 @@ export function ConsoleStartup() {
                 <span className={styles.cardModel}>PS5</span>
                 <span className={styles.cardSubtitle}>Standard Model</span>
                 <span className={styles.cardDescription}>Standard gaming experience</span>
-                <span className={styles.cardFeature}>Faster session preparation</span>
-                <span className={styles.cardFeature}>High-quality graphics where supported</span>
+                <span className={styles.cardFeature}>Shorter queue times</span>
+                <span className={styles.cardFeature}>High-quality graphics</span>
               </button>
               <button
                 ref={(element) => { profileButtons.current["ps5-pro"] = element; }}
@@ -315,7 +322,7 @@ export function ConsoleStartup() {
                 role="radio"
                 aria-checked={profile === "ps5-pro"}
                 tabIndex={profile === "ps5-pro" ? 0 : -1}
-                className={`${styles.consoleCard} ${profile === "ps5-pro" ? styles.selected : ""}`}
+                className={`${styles.consoleCard} ${styles.ps5ProCard} ${profile === "ps5-pro" ? styles.selected : ""}`}
                 onClick={() => selectProfile("ps5-pro")}
                 onKeyDown={(event) => navigateProfile(event, "ps5-pro")}
               >
@@ -326,14 +333,13 @@ export function ConsoleStartup() {
                 <span className={styles.cardModel}>PS5 Pro</span>
                 <span className={styles.cardSubtitle}>Enhanced Model</span>
                 <span className={styles.cardDescription}>Enhanced gaming experience</span>
-                <span className={styles.cardFeature}>Higher graphics quality where supported</span>
-                <span className={styles.cardFeature}>Longer session preparation</span>
+                <span className={styles.cardFeature}>Longer queue times due to high demand</span>
+                <span className={styles.cardFeature}>Enhanced graphics quality</span>
               </button>
             </div>
             <button type="button" className={styles.continueButton} onClick={confirmProfile}>
               Continue <span aria-hidden="true">→</span>
             </button>
-            <p className={styles.profileNote}>Sony® Verified</p>
           </div>
         </main>
       )}

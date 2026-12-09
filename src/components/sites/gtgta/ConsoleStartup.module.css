@@ -130,11 +130,17 @@
   inset: 0;
   min-height: 100dvh;
   overflow: auto;
-  background:
-    radial-gradient(circle at 50% 115%, #1d68a94d 0, transparent 38%),
-    radial-gradient(circle at 18% 35%, #0f4a7524 0, transparent 28%),
-    linear-gradient(145deg, #08111f 0%, #050812 58%, #02040a 100%);
   animation: screenIn 800ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+.selectionScreen {
+  background-color: #061226;
+  background-image:
+    linear-gradient(180deg, #061b4208 0%, #061a3b18 55%, #02081722 100%),
+    url("/assets/console-selection-space.png");
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+  background-size: cover, cover;
 }
 
 .ambient,
@@ -142,14 +148,30 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(115deg, transparent 20%, #56b9ff08 46%, transparent 68%);
-  background-size: 200% 200%;
-  animation: ambientMove 12s ease-in-out infinite alternate;
+  background:
+    radial-gradient(circle at 7% 18%, #fff 0 1px, transparent 1.5px),
+    radial-gradient(circle at 68% 12%, #bfeaff 0 1px, transparent 1.5px),
+    radial-gradient(circle at 88% 34%, #fff 0 1px, transparent 1.5px),
+    radial-gradient(circle at 34% 8%, #8bd5ff 0 1px, transparent 1.5px),
+    radial-gradient(circle at 19% 74%, #fff 0 1px, transparent 1.5px),
+    linear-gradient(115deg, transparent 20%, #56b9ff08 46%, transparent 68%);
+  background-size: 230px 180px, 190px 210px, 260px 240px, 170px 190px, 320px 260px, 200% 200%;
+  background-position: 0 0, 40px 30px, 90px 10px, 20px 60px, 120px 40px, 0 0;
+  animation: ambientMove 16s ease-in-out infinite alternate;
+}
+
+.selectionScreen::before {
+  display: none;
+}
+
+.selectionScreen::after {
+  display: none;
 }
 
 .selectionShell {
   position: relative;
-  width: min(1120px, calc(100% - 64px));
+  z-index: 2;
+  width: min(820px, calc(100% - 64px));
   min-height: 100dvh;
   margin: 0 auto;
   display: flex;
@@ -160,11 +182,26 @@
   box-sizing: border-box;
 }
 
+.cloudEyebrow {
+  height: 52px;
+  margin: 0 0 14px;
+  display: flex;
+  align-items: center;
+}
+
+.cloudGlyph {
+  width: min(300px, 70vw);
+  height: 52px;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px #4cbfff20);
+}
+
 .selectionShell h1 {
-  margin: 0 0 34px;
-  font-size: clamp(38px, 5vw, 68px);
-  line-height: 1;
-  letter-spacing: -.055em;
+  margin: 0 0 30px;
+  font-size: clamp(34px, 4.2vw, 48px);
+  line-height: 1.05;
+  letter-spacing: -.035em;
   text-align: center;
 }
 
@@ -172,28 +209,29 @@
   width: 100%;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px;
+  gap: 20px;
 }
 
 .consoleCard {
   position: relative;
-  min-height: 430px;
+  min-height: 330px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  border: 1px solid #91b8d328;
-  border-radius: 28px;
-  padding: 34px 30px 30px;
-  background: linear-gradient(145deg, #101e31d9, #09101dd9);
+  border: 1px solid #91b8d35c;
+  border-radius: 22px;
+  padding: 20px 24px 24px;
+  background:
+    linear-gradient(145deg, #12223bd9, #091321e8);
   color: #edf6ff;
-  box-shadow: 0 22px 70px #0007;
+  box-shadow: 0 18px 45px #02081766, inset 0 1px 0 #d8efff12;
   cursor: pointer;
   transition: transform 280ms cubic-bezier(.2,.75,.25,1), border-color 280ms ease, background 280ms ease, box-shadow 280ms ease;
 }
 
 .consoleCard:hover {
   transform: translateY(-5px);
-  border-color: #75baf388;
+  box-shadow: 0 22px 54px #02081780, 0 0 24px #56c4ff16;
 }
 
 .consoleCard:focus-visible,
@@ -205,17 +243,41 @@
 
 .consoleCard.selected {
   transform: translateY(-8px);
-  border-color: #82cfff;
-  background: linear-gradient(145deg, #17375add, #0b1727ed);
-  box-shadow: 0 24px 70px #0878cc20, 0 0 0 2px #75c8ff20 inset;
+  border-color: #79cfffae;
+  background:
+    linear-gradient(145deg, #17395fe8, #091a2ee8);
+  box-shadow:
+    0 24px 60px #0878cc24,
+    0 0 0 2px #75c8ff28 inset,
+    0 0 24px #4cbcff38;
+  animation: selectedGlow 3s ease-in-out infinite;
+}
+
+.ps5Card:hover,
+.ps5Card.selected {
+  border-color: #23aaff;
+  box-shadow:
+    0 22px 54px #0878cc26,
+    0 0 0 2px #35baff22 inset,
+    0 0 26px #36b2ff42;
+}
+
+.ps5ProCard:hover,
+.ps5ProCard.selected {
+  border-color: #9c72ff;
+  box-shadow:
+    0 22px 54px #6540bc26,
+    0 0 0 2px #9b79ff22 inset,
+    0 0 26px #9a67ff42;
 }
 
 .selectionCheck {
   position: absolute;
-  top: 20px;
-  right: 20px;
-  width: 34px;
-  height: 34px;
+  z-index: 2;
+  top: 14px;
+  right: 14px;
+  width: 28px;
+  height: 28px;
   display: grid;
   place-items: center;
   border: 1px solid #88c9f04d;
@@ -247,11 +309,15 @@
 }
 
 .cardIconWrap {
-  width: min(300px, 100%);
-  aspect-ratio: 16 / 9;
+  width: min(205px, 80%);
+  height: 92px;
   display: grid;
   place-items: center;
-  margin-bottom: 10px;
+  margin: 2px 0 10px;
+  border: 1px solid #ffffff08;
+  border-radius: 8px;
+  background: #020818;
+  box-shadow: inset 0 0 18px #0e5eaa1a;
 }
 
 .cardIcon {
@@ -259,12 +325,12 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  border-radius: 16px;
-  filter: invert(1) drop-shadow(0 14px 18px #0008);
+  border-radius: 8px;
+  filter: invert(1) drop-shadow(0 8px 10px #0009);
 }
 
 .cardModel {
-  font-size: 32px;
+  font-size: 26px;
   font-weight: 800;
   letter-spacing: -.04em;
 }
@@ -272,48 +338,55 @@
 .cardSubtitle {
   margin-top: 3px;
   color: #91cff1;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .08em;
 }
 
 .cardDescription {
-  margin-top: 24px;
-  font-size: 18px;
+  margin-top: 16px;
+  font-size: 14px;
   font-weight: 700;
   text-align: center;
 }
 
 .cardFeature {
-  margin-top: 8px;
+  margin-top: 6px;
   color: #bbcbe0;
-  font-size: 14px;
+  font-size: 13px;
   text-align: center;
 }
 
 .continueButton {
-  min-width: 280px;
-  height: 58px;
-  margin-top: 28px;
+  min-width: 224px;
+  height: 48px;
+  margin-top: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 24px;
+  gap: 16px;
   border: 0;
-  border-radius: 12px;
-  background: linear-gradient(100deg, #62bff0, #84d7ff);
+  border-radius: 10px;
+  background: linear-gradient(100deg, #62bff0, #96ddff);
   color: #07121d;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 850;
   cursor: pointer;
-  box-shadow: 0 12px 38px #1e94d02e;
-  transition: transform 220ms ease, filter 220ms ease;
+  box-shadow:
+    0 10px 38px #36baff55,
+    0 0 22px #74d3ff66,
+    inset 0 1px 0 #effaff;
+  transition: transform 220ms ease, filter 220ms ease, box-shadow 220ms ease;
 }
 
 .continueButton:hover {
   transform: translateY(-3px);
   filter: brightness(1.08);
+  box-shadow:
+    0 14px 44px #36baff70,
+    0 0 30px #74d3ff88,
+    inset 0 1px 0 #effaff;
 }
 
 .profileNote {
@@ -480,6 +553,10 @@
 
 @keyframes screenIn { from { opacity: 0 } to { opacity: 1 } }
 @keyframes ambientMove { to { background-position: 100% 100% } }
+@keyframes selectedGlow {
+  0%, 100% { filter: brightness(1) }
+  50% { filter: brightness(1.06) }
+}
 @keyframes queuePulse { 50% { opacity: .68; transform: scale(1.04) } }
 @keyframes progressSweep {
   0% { opacity: 0; transform: translateX(-120%) }
@@ -494,30 +571,46 @@
   .selectionShell {
     width: min(520px, calc(100% - 32px));
     justify-content: flex-start;
+    padding: 28px 0 36px;
+  }
+  .cloudEyebrow {
+    height: 38px;
+    margin-bottom: 10px;
+  }
+  .cloudGlyph {
+    width: min(230px, 68vw);
+    height: 38px;
   }
   .selectionShell h1 {
-    margin-bottom: 22px;
+    margin-bottom: 18px;
+    font-size: clamp(28px, 8vw, 38px);
   }
   .consoleGrid {
     grid-template-columns: 1fr;
     gap: 12px;
   }
   .consoleCard {
-    min-height: 290px;
-    padding: 22px 24px;
+    min-height: 230px;
+    padding: 14px 20px 16px;
   }
   .cardIconWrap {
-    width: min(240px, 100%);
+    width: min(180px, 70%);
+    height: 68px;
+    margin: 0 0 6px;
+  }
+  .cardModel {
+    font-size: 22px;
   }
   .cardDescription {
-    margin-top: 12px;
+    margin-top: 10px;
   }
   .cardFeature {
-    margin-top: 5px;
+    margin-top: 4px;
   }
   .continueButton {
     width: 100%;
     min-width: 0;
+    margin-top: 16px;
   }
 }
 
