@@ -284,7 +284,13 @@ export function ConsoleStartup() {
       )}
 
       {phase === "selection" && (
-        <main className={styles.selectionScreen} aria-labelledby="console-selection-title">
+        <main
+          className={styles.selectionScreen}
+          aria-labelledby="console-selection-title"
+          style={{
+            backgroundImage: `linear-gradient(180deg, #061b4208 0%, #061a3b18 55%, #02081722 100%), url("${basePath}/assets/console-selection-space.png")`,
+          }}
+        >
           <div className={styles.ambient} aria-hidden="true" />
           <div className={styles.selectionShell}>
             <div className={styles.cloudEyebrow}>

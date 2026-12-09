@@ -136,8 +136,7 @@
 .selectionScreen {
   background-color: #061226;
   background-image:
-    linear-gradient(180deg, #061b4208 0%, #061a3b18 55%, #02081722 100%),
-    url("/assets/console-selection-space.png");
+    linear-gradient(180deg, #061b4208 0%, #061a3b18 55%, #02081722 100%);
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;
   background-size: cover, cover;
