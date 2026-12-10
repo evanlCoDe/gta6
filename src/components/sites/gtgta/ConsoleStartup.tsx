@@ -279,7 +279,7 @@ export function ConsoleStartup() {
             className={styles.enterButton}
             onClick={() => setPhase("intro")}
           >
-            &apos;Enter&apos; to Continue
+            Enter to Continue to Un-seized ps5 cloud service
           </button>
         </section>
       )}
