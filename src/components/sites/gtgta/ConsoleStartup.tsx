@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "re
 import { PlatformHome } from "@/components/platform/PlatformHome";
 import styles from "./ConsoleStartup.module.css";
 
-type Phase = "checking" | "notice" | "intro" | "selection" | "queue" | "ready" | "boot" | "complete";
+type Phase = "checking" | "notice" | "intro" | "selection" | "queue" | "ready" | "connection" | "boot" | "complete";
 type ConsoleProfile = "ps5" | "ps5-pro";
 type VideoStage = "intro" | "boot";
 
@@ -18,20 +18,20 @@ const bootVideoPath = `${basePath}/assets/ps-bootup-cropped-h264.mp4`;
 const transitionDuration = 700;
 
 function readProfile(): ConsoleProfile {
-  return window.sessionStorage.getItem(profileKey) === "ps5-pro" ? "ps5-pro" : "ps5";
+  return "ps5";
 }
 
 function readOrChooseDuration(profile: ConsoleProfile) {
   const key = queueDurationKey(profile);
   const saved = Number(window.sessionStorage.getItem(key));
   if (Number.isInteger(saved) &&
-      saved >= (profile === "ps5-pro" ? 20 : 10) &&
-      saved <= (profile === "ps5-pro" ? 60 : 30)) {
+      saved >= (profile === "ps5-pro" ? 20 : 15) &&
+      saved <= (profile === "ps5-pro" ? 60 : 35)) {
     return saved;
   }
 
-  const minimum = profile === "ps5-pro" ? 20 : 10;
-  const maximum = profile === "ps5-pro" ? 60 : 30;
+  const minimum = profile === "ps5-pro" ? 20 : 15;
+  const maximum = profile === "ps5-pro" ? 60 : 35;
   const duration = Math.floor(minimum + Math.random() * (maximum - minimum + 1));
   window.sessionStorage.setItem(key, String(duration));
   return duration;
@@ -64,6 +64,7 @@ export function ConsoleStartup() {
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       setProfile(readProfile());
+      window.sessionStorage.setItem(profileKey, "ps5");
       window.sessionStorage.removeItem(startupKey);
       setPhase("notice");
     });
@@ -176,8 +177,24 @@ export function ConsoleStartup() {
 
   useEffect(() => {
     if (phase !== "ready") return;
-    const timer = window.setTimeout(() => setPhase("boot"), 1000);
+    const timer = window.setTimeout(() => setPhase("connection"), 1000);
     return () => window.clearTimeout(timer);
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== "connection") return;
+    function handleConnectionMessage(event: MessageEvent) {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === "ps5-connection-cancel") {
+        timers.current.forEach(window.clearTimeout);
+        timers.current = [];
+        setPhase("selection");
+      } else if (event.data?.type === "ps5-connection-complete") {
+        setPhase("boot");
+      }
+    }
+    window.addEventListener("message", handleConnectionMessage);
+    return () => window.removeEventListener("message", handleConnectionMessage);
   }, [phase]);
 
   function releaseVideo(video: HTMLVideoElement | null) {
@@ -200,6 +217,7 @@ export function ConsoleStartup() {
   }
 
   function selectProfile(next: ConsoleProfile) {
+    if (next === "ps5-pro") return;
     setProfile(next);
     window.sessionStorage.setItem(profileKey, next);
   }
@@ -207,15 +225,18 @@ export function ConsoleStartup() {
   function navigateProfile(event: KeyboardEvent<HTMLButtonElement>, current: ConsoleProfile) {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
     event.preventDefault();
-    const next = current === "ps5" ? "ps5-pro" : "ps5";
-    selectProfile(next);
-    profileButtons.current[next]?.focus();
+    if (current === "ps5-pro") {
+      profileButtons.current.ps5?.focus();
+      return;
+    }
+    profileButtons.current.ps5?.focus();
   }
 
   function confirmProfile() {
-    window.sessionStorage.setItem(profileKey, profile);
-    const duration = readOrChooseDuration(profile);
-    const startPosition = profile === "ps5-pro" ? randomInteger(8, 20) : randomInteger(2, 8);
+    const confirmedProfile: ConsoleProfile = "ps5";
+    window.sessionStorage.setItem(profileKey, confirmedProfile);
+    const duration = readOrChooseDuration(confirmedProfile);
+    const startPosition = randomInteger(2, 8);
     queueStartPosition.current = startPosition;
     setQueuePosition(startPosition);
     setQueueStatus(`Preparing your ${profile === "ps5-pro" ? "PS5 Pro" : "PS5"} session...`);
@@ -356,12 +377,12 @@ export function ConsoleStartup() {
                 type="button"
                 role="radio"
                 aria-checked={profile === "ps5-pro"}
-                tabIndex={profile === "ps5-pro" ? 0 : -1}
-                className={`${styles.consoleCard} ${styles.ps5ProCard} ${profile === "ps5-pro" ? styles.selected : ""}`}
-                onClick={() => selectProfile("ps5-pro")}
-                onKeyDown={(event) => navigateProfile(event, "ps5-pro")}
+                aria-disabled="true"
+                tabIndex={-1}
+                disabled
+                className={`${styles.consoleCard} ${styles.ps5ProCard} ${styles.unavailableCard}`}
               >
-                <span className={styles.selectionCheck} aria-hidden="true" />
+                <span className={styles.unavailableBadge}>Currently unavailable</span>
                 <span className={styles.cardIconWrap}>
                   <img src={`${basePath}/assets/ps5-pro-console-logo.png`} alt="" className={styles.cardIcon} />
                 </span>
@@ -407,6 +428,15 @@ export function ConsoleStartup() {
           <div className={styles.readyCheck} aria-hidden="true">✓</div>
           <h1>Session Ready</h1>
         </main>
+      )}
+
+      {phase === "connection" && (
+        <iframe
+          className={styles.connectionFrame}
+          src={`${basePath}/ps5-connection.html`}
+          title="PS5 cloud console connection"
+          allow="autoplay"
+        />
       )}
 
       {phase === "boot" && (

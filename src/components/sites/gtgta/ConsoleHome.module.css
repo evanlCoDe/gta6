@@ -728,7 +728,7 @@
 }
 
 .embeddedConsole .logo {
-  width: clamp(12.5rem, 24vw, 20rem);
+  width: clamp(10.625rem, 20.4vw, 17rem);
   aspect-ratio: 1.52;
   border-radius: 0.85rem;
   overflow: hidden;
