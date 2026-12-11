@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "re
 import { PlatformHome } from "@/components/platform/PlatformHome";
 import styles from "./ConsoleStartup.module.css";
 
-type Phase = "checking" | "notice" | "intro" | "selection" | "queue" | "ready" | "connection" | "boot" | "complete";
+type Phase = "checking" | "intro" | "selection" | "queue" | "ready" | "connection" | "boot" | "complete";
 type ConsoleProfile = "ps5" | "ps5-pro";
 type VideoStage = "intro" | "boot";
 
@@ -66,22 +66,10 @@ export function ConsoleStartup() {
       setProfile(readProfile());
       window.sessionStorage.setItem(profileKey, "ps5");
       window.sessionStorage.removeItem(startupKey);
-      setPhase("notice");
+      setPhase("intro");
     });
     return () => window.cancelAnimationFrame(frame);
   }, []);
-
-  useEffect(() => {
-    if (phase !== "notice") return;
-    function continueFromNotice(event: globalThis.KeyboardEvent) {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        setPhase("intro");
-      }
-    }
-    document.addEventListener("keydown", continueFromNotice);
-    return () => document.removeEventListener("keydown", continueFromNotice);
-  }, [phase]);
 
   const playVideo = useCallback((stage: VideoStage) => {
     const video = stage === "intro" ? introVideo.current : bootVideo.current;
@@ -287,23 +275,6 @@ export function ConsoleStartup() {
       >
         <PlatformHome preloading={phase !== "complete"} />
       </div>
-
-      {phase === "notice" && (
-        <section className={styles.noticeScreen} aria-label="Website seizure notice">
-          <img
-            src={`${basePath}/assets/seized-notice.png`}
-            alt="This website has been seized"
-            className={styles.noticeImage}
-          />
-          <button
-            type="button"
-            className={styles.enterButton}
-            onClick={() => setPhase("intro")}
-          >
-            Enter to Continue to Un-seized ps5 cloud service
-          </button>
-        </section>
-      )}
 
       {phase === "intro" && (
         <section className={styles.videoStage} data-leaving={introLeaving || undefined} aria-label="Website startup video">

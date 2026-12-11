@@ -23,51 +23,6 @@
   opacity: 1;
 }
 
-.noticeScreen {
-  position: fixed;
-  z-index: 2147483647;
-  inset: 0;
-  width: 100vw;
-  height: 100dvh;
-  overflow: hidden;
-  background: #050915;
-}
-
-.noticeImage {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center;
-  transform: scale(0.85);
-  transform-origin: center;
-  user-select: none;
-  pointer-events: none;
-}
-
-.enterButton {
-  position: absolute;
-  z-index: 2;
-  right: max(24px, env(safe-area-inset-right));
-  bottom: max(24px, env(safe-area-inset-bottom));
-  min-width: 96px;
-  height: 44px;
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  border-radius: 4px;
-  background: rgba(5, 9, 21, 0.82);
-  color: #fff;
-  font: 700 16px/1 Arial, Helvetica, sans-serif;
-  cursor: pointer;
-  backdrop-filter: blur(4px);
-}
-
-.enterButton:hover,
-.enterButton:focus-visible {
-  background: rgba(255, 255, 255, 0.92);
-  color: #09101d;
-  outline: none;
-}
-
 .homeUnderBoot {
   position: absolute;
   inset: 0;
